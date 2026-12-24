@@ -1,6 +1,7 @@
 import {
   apiRoutes,
   type LoginProvider,
+  type ShortenerProvider,
   type Network,
   type NetworkId,
   type SocialAccount,
@@ -24,6 +25,7 @@ export const accountKeys = {
   options: (workspaceId: string, accountId: string) =>
     ['workspaces', workspaceId, 'accounts', 'options', accountId] as const,
   groups: (workspaceId: string) => ['workspaces', workspaceId, 'accounts', 'groups'] as const,
+  shortener: (workspaceId: string) => ['workspaces', workspaceId, 'accounts', 'shortener'] as const,
 };
 
 /** Enabled networks: the same for every workspace, and only changes when the server's keys do. */
@@ -160,6 +162,25 @@ export async function startReconnect(
     params: { workspaceId, connectionId },
   });
   if (!keepReturn) forgetConnectReturn();
+  leaveFor(authUrl);
+}
+
+/**
+ * The workspace's link shortener (P3-F4): whether this server can connect one, and the connection.
+ * The composer asks too, to offer "Shorten links".
+ */
+export const shortenerQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: accountKeys.shortener(workspaceId),
+    queryFn: ({ signal }) =>
+      api(apiRoutes.shortlinks.getShortener, { params: { workspaceId }, signal }),
+  });
+
+/** Starts connecting a shortener (connecting again replaces it) and leaves for its sign-in. */
+export async function startShortenerConnect(workspaceId: string, provider: ShortenerProvider) {
+  const { authUrl } = await api(apiRoutes.shortlinks.connectShortener, {
+    params: { workspaceId, provider },
+  });
   leaveFor(authUrl);
 }
 
