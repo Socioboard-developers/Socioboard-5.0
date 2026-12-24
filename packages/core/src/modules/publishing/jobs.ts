@@ -48,6 +48,16 @@ export interface PublishDeps {
   markReauthRequired(workspaceId: string, connectionId: string, reason: string): Promise<void>;
   /** posts: the post's status from its targets. */
   recomputeStatus(workspaceId: string, postId: string): Promise<void>;
+  /**
+   * shortlinks: this target's own short links in place of the links in `text`, when the
+   * workspace shortens at publish time. Never throws; what it couldn't shorten comes back as
+   * warnings and the post goes out with the original links.
+   */
+  shortenLinks?(
+    workspaceId: string,
+    targetId: string,
+    text: string,
+  ): Promise<{ text: string; warnings: string[] }>;
 }
 
 export interface PublishJobData {
@@ -270,16 +280,29 @@ export async function publishTarget(
         message: `${registry.network(network).displayName} limits how often this account can post, and this post would have gone out over an hour late. Pick a new time.`,
       });
     }
-    const content = resolveContent(
+    let content = resolveContent(
       target.post,
       TargetOverride.nullable().catch(null).parse(target.override),
     );
+    // Auto-shorten (shortlinks.md): per target, so each network gets its own short links.
+    const linkWarnings = new Set<string>();
+    if (deps.shortenLinks) {
+      const text = await deps.shortenLinks(data.workspaceId, target.id, content.text);
+      text.warnings.forEach((w) => linkWarnings.add(w));
+      content = { ...content, text: text.text };
+      if (content.firstComment) {
+        const comment = await deps.shortenLinks(data.workspaceId, target.id, content.firstComment);
+        comment.warnings.forEach((w) => linkWarnings.add(w));
+        content = { ...content, firstComment: comment.text };
+      }
+    }
     const adapter = registry.network(network);
     const media = await prepareMedia(deps, data.workspaceId, adapter.imagePrep, content.mediaIds);
     const { credentials } = await deps.getCredentials(data.workspaceId, target.account.id);
     // From here the network may have it: a worker dying now leaves a try that is never resent.
     await ws.publishAttempt.update({ where: { id: attemptId }, data: { sentAt: clock.now() } });
     const result = await adapter.publish({ ...content, media }, credentials);
+    const warnings = [...result.warnings, ...linkWarnings];
 
     // Saved at once: from here on, a re-run sees externalPostId and never posts again.
     await ws.postTarget.update({
@@ -298,7 +321,7 @@ export async function publishTarget(
         outcome: 'published',
         finishedAt: clock.now(),
         // Things that went wrong without failing the post (e.g. the first comment).
-        message: result.warnings.length ? result.warnings.join('\n') : null,
+        message: warnings.length ? warnings.join('\n') : null,
         // What the network charged (X bills per post).
         ...(result.costUnits === undefined ? {} : { costUnits: result.costUnits }),
       },

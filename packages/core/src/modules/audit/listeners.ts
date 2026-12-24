@@ -3,6 +3,7 @@ import type { AuthEvents } from '../auth';
 import type { MediaEvents } from '../media';
 import type { PostEvents } from '../posts';
 import type { SchedulingEvents } from '../scheduling';
+import type { ShortenerEvents } from '../shortlinks';
 import type { SocialAccountEvents } from '../social-accounts';
 import type { TaskEvents } from '../tasks';
 import type { WorkspaceEvents } from '../workspaces';
@@ -14,7 +15,8 @@ type AllEvents = AuthEvents &
   SocialAccountEvents &
   PostEvents &
   SchedulingEvents &
-  TaskEvents;
+  TaskEvents &
+  ShortenerEvents;
 /** The real event names, without the `Record<string, unknown>` index signature the maps extend. */
 type EventName = keyof { [K in keyof AllEvents as string extends K ? never : K]: true };
 type Mapping = {
@@ -139,6 +141,24 @@ export const AUDITED: Mapping = {
     actor: user(p.userId),
     entity: { type: 'social_account', id: p.accountId },
     diff: { network: p.network, cancelledTargets: p.cancelledTargetIds.length },
+  }),
+  'shortener.connected': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: user(p.userId),
+    entity: { type: 'shortener', id: null },
+    diff: { provider: p.provider, accountName: p.accountName, reconnected: p.reconnected },
+  }),
+  'shortener.updated': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: user(p.userId),
+    entity: { type: 'shortener', id: null },
+    diff: { autoShorten: p.autoShorten },
+  }),
+  'shortener.disconnected': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: user(p.userId),
+    entity: { type: 'shortener', id: null },
+    diff: { provider: p.provider },
   }),
   'account_group.created': (p) => ({
     workspaceId: p.workspaceId,
