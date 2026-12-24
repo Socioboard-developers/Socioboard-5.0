@@ -60,6 +60,7 @@ model User {
   tasksAssigned     Task[]                   @relation("TasksAssigned")
   tasksCreated      Task[]                   @relation("TasksCreated")
   aiJobs            AiJob[]
+  shortenersAdded   ShortenerConnection[]    @relation("ShortenersConnected")
 }
 
 model Session {
@@ -168,6 +169,8 @@ model Workspace {
   tasks             Task[]
   aiJobs            AiJob[]
   memberAccess      MemberAccountAccess[]
+  shortener         ShortenerConnection?
+  shortLinks        ShortLink[]
 }
 
 model Member {
@@ -920,4 +923,56 @@ model AiJob {
   @@unique([id, workspaceId])
   @@index([workspaceId, userId, createdAt(sort: Desc)])
   @@index([status, updatedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Link shortening — docs/backend/modules/shortlinks.md (P3-B8)
+// ---------------------------------------------------------------------------
+
+enum ShortenerProvider {
+  bitly
+}
+
+/// The workspace's own shortener account (one per workspace). Connecting again replaces it.
+model ShortenerConnection {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  workspaceId   String            @unique @db.Uuid
+  provider      ShortenerProvider
+  /// Encrypted with platform/crypto (AES-256-GCM); never logged or sent to the browser.
+  tokenEnc      String
+  /// The account as the shortener names it (a Bitly login).
+  accountName   String
+  /// Short links are made on this domain (bit.ly, or the account's own).
+  defaultDomain String
+  /// Bitly's group the links go to.
+  groupGuid     String?
+  /// Shorten every link in a post when it goes out, per target.
+  autoShorten   Boolean           @default(false)
+  connectedById String?           @db.Uuid
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connectedBy User?     @relation("ShortenersConnected", fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@unique([id, workspaceId])
+}
+
+/// A shortened link, reused when the same address is shortened again: on demand from the
+/// composer (no target), or per target at publish time.
+model ShortLink {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  workspaceId  String            @db.Uuid
+  longUrl      String
+  shortUrl     String
+  provider     ShortenerProvider
+  /// The delivery it was made for at publish time. No foreign key, like Task.postId: the link
+  /// outlives the target, and a composite key couldn't clear this one column.
+  postTargetId String?           @db.Uuid
+  createdAt    DateTime          @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, longUrl])
 }

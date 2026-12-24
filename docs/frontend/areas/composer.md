@@ -99,6 +99,8 @@ The most important screen in the product: write once, tailor per network, see ex
 
 - Since P2-F3, `?account=<id>` (a queue slot's "Write a post") starts a new post with that account chosen, when it can post.
 
+**Built in P3-F4** (`components/shorten-links.tsx`, `links.ts`): with a link shortener connected (`GET /shortener`), the text (on every tab) and the first comment get **Shorten link** / **Shorten N links** once they hold a link not already on the shortener's domain. Each link is shortened (`POST /shortlinks`, the same address giving the same short link) and replaced where it sits; links are found the way the publish job's auto-shorten finds them, leaving out the punctuation around them. A refusal stops at that link and says what to do (Bitly refused the connection: an admin reconnects it); links already shortened stay shortened. Not offered on a post that can't be edited. X's extra charge for links was already shown (`X_LINK_COST`, P3-B2).
+
 ## AI panel (phase 4)
 "Generate" opens [ai-studio](ai-studio.md) as a side panel: generate a caption into the editor, or an image/video into the media strip. Generated text is always editable. Results follow the studio's show → apply → undo pattern: options are proposed (a caption as a change against the current text), nothing enters the post until "Use this", and every applied change can be undone.
 

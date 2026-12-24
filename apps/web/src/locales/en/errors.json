@@ -68,7 +68,12 @@
     "ASSIGNEE_CANNOT_SEE_POST": "This person can’t see the post, so the task can’t be given to them.",
     "TASK_STATUS_ONLY": "You can only change the status of a task given to you.",
     "NOT_TASK_CREATOR": "Only whoever made this task can delete it.",
-    "TASK_NOT_FOUND": "That task was deleted."
+    "TASK_NOT_FOUND": "That task was deleted.",
+    "SHORTENER_NOT_AVAILABLE": "Link shortening isn’t set up on this server.",
+    "SHORTENER_NOT_CONNECTED": "No link shortener is connected. An admin connects Bitly on the Accounts page.",
+    "SHORTENER_REAUTH_REQUIRED": "Bitly no longer accepts this workspace’s connection. An admin reconnects it on the Accounts page.",
+    "SHORTENER_FAILED": "Bitly didn’t shorten the link. Try again in a moment; the link stays as it is.",
+    "SHORTENER_KEYS_INVALID": "Bitly didn’t accept this server’s Bitly keys, so it can’t connect. Ask whoever runs this server to check BITLY_CLIENT_ID and BITLY_CLIENT_SECRET."
   },
   "providers": {
     "access_denied": "Sign-in was cancelled at the provider. Try again when you’re ready.",

@@ -70,6 +70,7 @@ import { IssuesPanel } from './issues-panel';
 import { NetworkTabs } from './network-tabs';
 import { PreviewPanel } from './preview-panel';
 import { ScheduleDialog } from './schedule-dialog';
+import { ShortenLinks } from './shorten-links';
 
 /** Targets in these states make a post history: it can't be edited any more. */
 const LOCKED = new Set(['publishing', 'published']);
@@ -687,6 +688,7 @@ function Composer({
                 network={active}
                 invalid={textInvalid}
                 selected={selected}
+                readOnly={readOnly}
                 maxOf={(n) => rulesOf(n)?.rules.maxChars}
                 onText={(text) => {
                   dispatch({ type: 'text', network: active, text });
@@ -731,6 +733,7 @@ function Composer({
                   />
                   <FirstComment
                     value={draft.firstComment}
+                    readOnly={readOnly}
                     onChange={(firstComment) => {
                       dispatch({ type: 'firstComment', firstComment });
                     }}
@@ -921,6 +924,7 @@ function TextBlock({
   network,
   invalid,
   selected,
+  readOnly,
   maxOf,
   onText,
   onReset,
@@ -929,6 +933,7 @@ function TextBlock({
   network: NetworkId | null;
   invalid: boolean;
   selected: NetworkId[];
+  readOnly: boolean;
   maxOf: (n: NetworkId) => number | undefined;
   onText: (text: string) => void;
   onReset: () => void;
@@ -987,6 +992,7 @@ function TextBlock({
               </span>
             )}
             {network && content.textOverridden && <ResetButton onClick={onReset} />}
+            <ShortenLinks text={content.text} onText={onText} disabled={readOnly} />
           </div>
         </div>
       )}
@@ -1106,9 +1112,11 @@ function LinkField({ value, onChange }: { value: string; onChange: (link: string
 
 function FirstComment({
   value,
+  readOnly,
   onChange,
 }: {
   value: string;
+  readOnly: boolean;
   onChange: (firstComment: string) => void;
 }) {
   const { t } = useTranslation('composer');
@@ -1144,7 +1152,7 @@ function FirstComment({
               onChange(e.target.value);
             }}
           />
-          <div>
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               size="sm"
               variant="ghost"
@@ -1156,6 +1164,7 @@ function FirstComment({
               <Trash2 aria-hidden="true" />
               {t('firstComment.remove')}
             </Button>
+            <ShortenLinks text={value} onText={onChange} disabled={readOnly} />
           </div>
         </div>
       )}

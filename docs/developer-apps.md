@@ -125,7 +125,7 @@ To record (on staging: Instagram Login needs HTTPS, and it's the URL reviewers g
 - [ ] Prod app · [x] Dev app
 
 ### Bitly (link shortening)
-- **Portal:** Bitly developer settings, register an OAuth app so users can connect their own Bitly accounts.
+- **Portal:** Bitly developer settings, register an OAuth app so users can connect their own Bitly accounts. Redirect URI: `<APP_URL>/api/oauth/bitly/callback` (e.g. `http://localhost:5173/api/oauth/bitly/callback`); its Client ID and Client secret go in `BITLY_CLIENT_ID` and `BITLY_CLIENT_SECRET`.
 - **Review:** none. Free plans have low monthly limits; users bring their own plan.
 - [ ] Prod app · [ ] Dev app
 
