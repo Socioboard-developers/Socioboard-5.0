@@ -14,6 +14,7 @@ import {
   publishJobId,
   publishQueue,
   scheduledJobId,
+  workspacePublishLimits,
   type PublishJobData,
 } from './modules/publishing';
 import {
@@ -117,6 +118,7 @@ export function createPublishingServices(
     events,
     registry,
     rateLimiter: platform.rateLimiter,
+    workspaceLimits: workspacePublishLimits(config.abuse),
     getCredentials: socialAccounts.getCredentials,
     markReauthRequired: socialAccounts.markReauthRequired,
     recomputeStatus: (workspaceId, postId) => posts.recomputeStatus(workspaceId, postId),

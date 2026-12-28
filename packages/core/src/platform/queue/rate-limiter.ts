@@ -23,6 +23,8 @@ export interface RateLimiter {
    * one could be. `use` names this use: taking the same one again doesn't count twice.
    */
   take(buckets: readonly RateBucket[], use: string): Promise<number>;
+  /** What `take` would answer, without taking anything (which limit held a use back). */
+  peek(buckets: readonly RateBucket[], use: string): Promise<number>;
   /** Nothing in the bucket is taken for `ms` (an existing longer pause stays). */
   pause(key: string, ms: number): Promise<void>;
   /** Ends a pause early (an admin "try now"; tests). */
@@ -31,13 +33,14 @@ export interface RateLimiter {
 }
 
 // KEYS: for each bucket, its pause key then one log key per window.
-// ARGV: now (ms), use, then per bucket its window count, then per window max and length (ms).
-// All checked before anything is added, so a use is taken everywhere or nowhere.
+// ARGV: now (ms), use, '1' to only look, then per bucket its window count, then per window max
+// and length (ms). All checked before anything is added, so a use is taken everywhere or nowhere.
 const TAKE = `
 local now = tonumber(ARGV[1])
 local use = ARGV[2]
+local look = ARGV[3] == '1'
 local wait = 0
-local k, a = 1, 3
+local k, a = 1, 4
 local logs = {}
 while k <= #KEYS do
   local paused = redis.call('PTTL', KEYS[k])
@@ -59,7 +62,7 @@ while k <= #KEYS do
     k, a = k + 1, a + 2
   end
 end
-if wait > 0 then return wait end
+if wait > 0 or look then return wait end
 for _, log in ipairs(logs) do
   redis.call('ZADD', log[1], 'NX', now, use)
   redis.call('PEXPIRE', log[1], log[2])
@@ -84,21 +87,23 @@ export function createRateLimiter({
   now?: () => number;
 }): RateLimiter {
   const client = new Redis(url, { keyPrefix: prefix, maxRetriesPerRequest: 3, lazyConnect: true });
-  return {
-    async take(buckets, use) {
-      const keys: string[] = [];
-      const args: (string | number)[] = [now(), use];
-      for (const b of buckets) {
-        keys.push(`rate:${b.key}:paused`);
-        args.push(b.windows.length);
-        for (const w of b.windows) {
-          keys.push(`rate:${b.key}:${String(w.max)}/${String(w.perSec)}s`);
-          args.push(w.max, w.perSec * 1000);
-        }
+  async function run(buckets: readonly RateBucket[], use: string, look: boolean) {
+    const keys: string[] = [];
+    const args: (string | number)[] = [now(), use, look ? '1' : '0'];
+    for (const b of buckets) {
+      keys.push(`rate:${b.key}:paused`);
+      args.push(b.windows.length);
+      for (const w of b.windows) {
+        keys.push(`rate:${b.key}:${String(w.max)}/${String(w.perSec)}s`);
+        args.push(w.max, w.perSec * 1000);
       }
-      if (keys.length === 0) return 0;
-      return Number(await client.eval(TAKE, keys.length, ...keys, ...args));
-    },
+    }
+    if (keys.length === 0) return 0;
+    return Number(await client.eval(TAKE, keys.length, ...keys, ...args));
+  }
+  return {
+    take: (buckets, use) => run(buckets, use, false),
+    peek: (buckets, use) => run(buckets, use, true),
     async pause(key, ms) {
       if (ms <= 0) return;
       await client.eval(PAUSE, 1, `rate:${key}:paused`, Math.ceil(ms));

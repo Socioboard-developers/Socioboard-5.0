@@ -3,6 +3,8 @@ export type { PublishingEvents } from './events';
 export {
   accountRateKey,
   appRateKey,
+  workspacePublishLimits,
+  workspaceRateKey,
   LOST_TRACK_MESSAGE,
   MAX_LATE_MINUTES,
   PUBLISH_ATTEMPTS,
