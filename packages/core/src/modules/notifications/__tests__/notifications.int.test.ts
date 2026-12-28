@@ -33,6 +33,7 @@ let ws = '';
 let slug = '';
 let editorMemberId = '';
 let accountId = '';
+let loginId = '';
 const base = () => `/api/v1/workspaces/${ws}`;
 
 /** Live updates sent through the platform's emitter, as [room, event]. */
@@ -73,6 +74,7 @@ beforeAll(async () => {
       accessTokenEnc: t.platform.crypto.encrypt('token'),
     },
   });
+  loginId = login.id;
   accountId = (
     await t.db.client.socialAccount.create({
       data: {
@@ -170,6 +172,60 @@ describe('who hears about what', () => {
       });
     }
     expect((await feed(editor)).items).toHaveLength(0);
+  });
+
+  it('a sign-in expiring: the admins, a week and then a day before, with a link to reconnect it', async () => {
+    const expiresAt = new Date(Date.now() + 6 * 86_400_000).toISOString();
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt,
+      stage: 'week',
+      accountIds: [accountId],
+    });
+    for (const who of [owner, admin]) {
+      expect((await feed(who)).items[0]).toMatchObject({
+        type: 'signin_expiring',
+        title: 'Your Facebook sign-in for Priya expires within a week',
+        body: 'Reconnect it before then, or its account stops posting.',
+        link: `/w/${slug}/accounts?login=${loginId}`,
+        params: {
+          connectionId: loginId,
+          login: 'Priya',
+          network: 'facebook_page',
+          stage: 'week',
+          expiresAt,
+          accounts: 1,
+        },
+      });
+    }
+    expect((await feed(editor)).items).toHaveLength(0);
+    expect((await feed(viewer)).items).toHaveLength(0);
+
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt,
+      stage: 'day',
+      accountIds: [accountId],
+    });
+    expect((await feed(owner)).items[0]?.title).toBe(
+      'Your Facebook sign-in for Priya expires within a day',
+    );
+  });
+
+  it('a sign-in expiring whose accounts are all gone tells nobody', async () => {
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      stage: 'day',
+      accountIds: ['00000000-0000-4000-8000-000000000000'],
+    });
+    expect((await feed(owner)).items).toHaveLength(0);
   });
 
   it('a deleted workspace notifies nobody', async () => {
@@ -294,6 +350,7 @@ describe('preferences', () => {
       { type: 'task_assigned', inApp: true, email: true },
       { type: 'task_completed', inApp: true, email: false },
       { type: 'task_due', inApp: true, email: true },
+      { type: 'signin_expiring', inApp: true, email: true },
     ]);
     const res = await editor.send('PUT', '/api/v1/me/notification-preferences', {
       items: [
@@ -314,6 +371,7 @@ describe('preferences', () => {
       { type: 'task_assigned', inApp: true, email: true },
       { type: 'task_completed', inApp: true, email: false },
       { type: 'task_due', inApp: true, email: true },
+      { type: 'signin_expiring', inApp: true, email: true },
     ]);
   });
 
@@ -412,6 +470,28 @@ describe('emails', () => {
     expect(sent[0]?.text).toContain('Halden Coffee on Facebook');
     expect(sent[0]?.text).toContain('Token revoked');
     expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/accounts?account=`);
+  });
+
+  it('a sign-in expiring: its own email, with when it expires and a link to reconnect it', async () => {
+    const key = `notify-email:${admin.userId}:expiring:${ws}:${String(Math.floor(Date.now() / EMAIL_WINDOW_MS))}`;
+    await t.platform.kv.delete(key);
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt: '2027-01-04T10:00:00.000Z',
+      stage: 'day',
+      accountIds: [accountId],
+    });
+    await sendNotificationEmail(deps, { userId: admin.userId, key });
+    expect(sent[0]).toMatchObject({
+      to: t.email('nt-admin'),
+      subject: 'Your Facebook sign-in for Priya expires soon',
+    });
+    expect(sent[0]?.text).toContain('Priya on Facebook');
+    expect(sent[0]?.text).toContain('Expires 4 Jan 2027, 10:00 UTC');
+    expect(sent[0]?.text).toContain('1 account stops posting');
+    expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/accounts?login=${loginId}`);
   });
 
   it('only types with email on: a published post isn’t emailed by default', async () => {

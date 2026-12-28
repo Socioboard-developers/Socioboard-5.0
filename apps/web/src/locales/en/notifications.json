@@ -87,6 +87,14 @@
       "description": "A task given to you is due within a day.",
       "title": "“{{task}}” is due within a day",
       "body": "Open it to see what’s left to do."
+    },
+    "signin_expiring": {
+      "name": "A sign-in expires soon",
+      "description": "A network’s sign-in that can’t be renewed expires within a week, then within a day.",
+      "title": "Your {{network}} sign-in for {{login}} expires within a week",
+      "titleDay": "Your {{network}} sign-in for {{login}} expires within a day",
+      "body_one": "Reconnect it before then, or its account stops posting.",
+      "body_other": "Reconnect it before then, or its {{count}} accounts stop posting."
     }
   },
   "page": {

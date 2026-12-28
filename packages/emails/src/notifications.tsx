@@ -111,6 +111,68 @@ export function AccountsNeedReconnecting({
   );
 }
 
+const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
+
+export interface SignInsExpiringProps {
+  workspace: string;
+  /** Each sign-in about to expire: its name, network, when (ISO) and how many accounts stop. */
+  logins: { name: string; network: string; expiresAt: string; accounts: number }[];
+  /** The accounts page, on the first login. */
+  url: string;
+}
+
+/** "3 Jan 2027, 14:00 UTC": an email can't know the reader's timezone. */
+const utcTime = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const day = d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const time = d.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  });
+  return `${day}, ${time} UTC`;
+};
+
+export function SignInsExpiring({ workspace, logins, url }: SignInsExpiringProps) {
+  const one = logins.length === 1 ? logins[0] : undefined;
+  return (
+    <EmailLayout
+      preview={
+        one
+          ? `Reconnect it before ${utcTime(one.expiresAt)} to keep posting`
+          : `${String(logins.length)} sign-ins in ${workspace} expire soon`
+      }
+      footer={`You're receiving this because you manage ${workspace}. ${SETTINGS}`}
+    >
+      <Heading>
+        {one
+          ? `Your ${one.network} sign-in for ${one.name} expires soon`
+          : `${String(logins.length)} sign-ins expire soon`}
+      </Heading>
+      <Paragraph>
+        {`${one ? `${one.network} doesn't let Socioboard renew this sign-in` : "These networks don't let Socioboard renew their sign-ins"}, so someone in ${workspace} has to sign in again before ${one ? 'it expires' : 'they expire'}. After that, posts to ${one ? 'its accounts' : 'their accounts'} fail until it's done.`}
+      </Paragraph>
+      {logins.map((l, i) => (
+        <Row
+          key={i}
+          name={`${l.name} on ${l.network}`}
+          detail={`Expires ${utcTime(l.expiresAt)} · ${plural(l.accounts, 'account stops', 'accounts stop')} posting`}
+        />
+      ))}
+      <Paragraph>
+        Reconnecting takes a minute and keeps everything as it is: scheduled posts stay scheduled.
+      </Paragraph>
+      <Action href={url} label={one ? 'Reconnect the sign-in' : 'Reconnect sign-ins'} />
+    </EmailLayout>
+  );
+}
+
 export interface DigestWorkspace {
   name: string;
   /** Last 7 days. */
@@ -127,8 +189,6 @@ export interface WeeklyDigestProps {
   name: string;
   workspaces: DigestWorkspace[];
 }
-
-const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
 
 export function WeeklyDigest({ name, workspaces }: WeeklyDigestProps) {
   return (

@@ -21,10 +21,15 @@ const fromNow = (ms: number) => new Date(Date.now() + ms);
 let ws = '';
 const refresh = () => accounts.refreshExpiringTokens({ workspaceId: ws });
 const health = () => accounts.checkHealth({ workspaceId: ws });
+const remind = () => accounts.remindExpiringSignIns({ workspaceId: ws });
 
 const reauthEvents: SocialAccountEvents['account.reauth_required'][] = [];
 t.platform.events.on('account.reauth_required', (p) => {
   reauthEvents.push(p as SocialAccountEvents['account.reauth_required']);
+});
+const expiringEvents: SocialAccountEvents['connection.expiring'][] = [];
+t.platform.events.on('connection.expiring', (p) => {
+  expiringEvents.push(p as SocialAccountEvents['connection.expiring']);
 });
 
 const igAsset = (id: string, extra: Partial<ProviderAsset> = {}): ProviderAsset => ({
@@ -98,6 +103,7 @@ beforeEach(async () => {
   instagram.people.clear();
   instagram.refreshed.length = 0;
   reauthEvents.length = 0;
+  expiringEvents.length = 0;
   // Each test sees only its own logins.
   await t.db.client.socialAccount.deleteMany({ where: { workspaceId: ws } });
   await t.db.client.socialConnection.deleteMany({ where: { workspaceId: ws } });
@@ -203,6 +209,108 @@ describe('token-refresh', () => {
     const row = await account(c.accounts[0]?.id ?? '');
     expect(crypto.decrypt(row.assetTokenEnc ?? '')).toBe('page-token-101-new');
     expect(row.assetTokenExpiresAt?.getTime()).toBeGreaterThan(Date.now() + 59 * DAY);
+  });
+});
+
+describe('sign-in expiry reminders (P3-B11)', () => {
+  // Facebook's fake login, like LinkedIn's, can't be renewed; Instagram Login's can.
+  const tokenless = (id: string) => fakePage(id, `Page ${id}`, { token: null });
+
+  it('a week before, then a day before, once each', async () => {
+    const expiresAt = fromNow(6 * DAY);
+    const c = await login('facebook', 'priya', {
+      expiresAt,
+      assets: [tokenless('201'), tokenless('202')],
+    });
+    expect(await remind()).toEqual({ reminded: 1 });
+    expect(expiringEvents).toEqual([
+      {
+        workspaceId: ws,
+        connectionId: c.id,
+        provider: 'facebook',
+        expiresAt: expiresAt.toISOString(),
+        stage: 'week',
+        accountIds: c.accounts.map((a) => a.id),
+      },
+    ]);
+    // The next hour's run: already sent.
+    expect(await remind()).toEqual({ reminded: 0 });
+
+    // Five and a half days on, the same sign-in has less than a day left: the last reminder, once.
+    const later = createPublishingServices(
+      { ...t.platform, clock: { now: () => new Date(Date.now() + 5.5 * DAY) } },
+      { registry: t.networks.registry },
+    ).socialAccounts;
+    const remindLater = () => later.remindExpiringSignIns({ workspaceId: ws });
+    expect(await remindLater()).toEqual({ reminded: 1 });
+    expect(expiringEvents.map((e) => e.stage)).toEqual(['week', 'day']);
+    expect(await remindLater()).toEqual({ reminded: 0 });
+    // Nor again from a run that's behind.
+    expect(await remind()).toEqual({ reminded: 0 });
+  });
+
+  it('first seen less than a day out: only the last reminder', async () => {
+    await login('facebook', 'priya', {
+      expiresAt: fromNow(12 * 3_600_000),
+      assets: [tokenless('203')],
+    });
+    expect(await remind()).toEqual({ reminded: 1 });
+    expect(expiringEvents.map((e) => e.stage)).toEqual(['day']);
+  });
+
+  it('reconnecting gives a new expiry, and the reminders start over', async () => {
+    const c = await login('facebook', 'priya', {
+      expiresAt: fromNow(5 * DAY),
+      assets: [tokenless('204')],
+    });
+    expect(await remind()).toEqual({ reminded: 1 });
+    await t.db.client.socialConnection.update({
+      where: { id: c.id },
+      data: { tokenExpiresAt: fromNow(4 * DAY) },
+    });
+    expect(await remind()).toEqual({ reminded: 1 });
+    expect(expiringEvents.map((e) => e.stage)).toEqual(['week', 'week']);
+  });
+
+  it('only the accounts that stop: a Page with its own token keeps posting, so it isn’t named', async () => {
+    const c = await login('facebook', 'priya', {
+      expiresAt: fromNow(3 * DAY),
+      assets: [fakePage('205', 'Own token'), tokenless('206')],
+    });
+    expect(await remind()).toEqual({ reminded: 1 });
+    expect(expiringEvents[0]?.accountIds).toEqual([c.accounts[1]?.id]);
+  });
+
+  it('nothing to say: every Page posts with its own token, or its accounts are gone', async () => {
+    await login('facebook', 'priya', {
+      expiresAt: fromNow(3 * DAY),
+      assets: [fakePage('207', 'A')],
+    });
+    const gone = await login('facebook', 'ben', {
+      expiresAt: fromNow(3 * DAY),
+      assets: [tokenless('208')],
+    });
+    await t.db.client.socialAccount.updateMany({
+      where: { connectionId: gone.id },
+      data: { status: 'disconnected' },
+    });
+    expect(await remind()).toEqual({ reminded: 0 });
+  });
+
+  it('left out: a sign-in that renews itself, one expiring later, one already expired or needing reconnecting', async () => {
+    await login('instagram', 'ana', { expiresAt: fromNow(2 * DAY), assets: [igAsset('ig-ana')] });
+    await login('facebook', 'later', { expiresAt: fromNow(8 * DAY), assets: [tokenless('209')] });
+    await login('facebook', 'expired', { expiresAt: fromNow(-DAY), assets: [tokenless('210')] });
+    const broken = await login('facebook', 'broken', {
+      expiresAt: fromNow(DAY / 2),
+      assets: [tokenless('211')],
+    });
+    await t.db.client.socialConnection.update({
+      where: { id: broken.id },
+      data: { status: 'reauth_required' },
+    });
+    expect(await remind()).toEqual({ reminded: 0 });
+    expect(expiringEvents).toHaveLength(0);
   });
 });
 

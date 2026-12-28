@@ -31,5 +31,13 @@ Notifications are made by things that happen: a post going out, a post failing, 
 
 Review and comment notifications themselves: [approvals](approvals.md) APR-40–44; tasks: [posts](posts.md) POST-61–63.
 
+## Sign-in expiry reminders
+A LinkedIn sign-in lasts 60 days and can't be renewed. To try these without waiting, ask a developer to set a connected LinkedIn login to expire in 6 days (then in 20 hours); reminders go out at 20 past each hour.
+- [ ] **NOTIF-40** 6 days before → owners and admins get "Your LinkedIn sign-in for … expires within a week" in the bell (amber key mark), saying how many accounts stop posting; editors, contributors and viewers get nothing.
+- [ ] **NOTIF-41** Click it → the Accounts page opens on that login, with **Reconnect**.
+- [ ] **NOTIF-42** It comes once: an hour later there's no second one. Under a day left → one more, "… expires within a day".
+- [ ] **NOTIF-43** By email (when on): "Your LinkedIn sign-in for … expires soon", with when it expires (in UTC) and **Reconnect the sign-in**, which opens that login.
+- [ ] **NOTIF-44** Reconnect it → no more reminders until the new sign-in is a week from expiring. **What you hear about** lists "A sign-in expires soon" (in the app and by email).
+
 ## Not built yet
 AI notifications (phase 4).

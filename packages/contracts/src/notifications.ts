@@ -13,7 +13,8 @@ import { defineRoute } from './route';
  * Phase 2: publishing and accounts. Phase 4: review (sent for review, approved, changes
  * requested), comments (a comment on your post or a thread you're in, an @mention) and tasks
  * (assigned to you, done when you set it, due within a day); AI jobs later. `digest` is a
- * summary email only; it never appears in the feed.
+ * summary email only; it never appears in the feed. Phase 3: `signin_expiring`, a sign-in that
+ * can't be renewed expires within a week, then within a day (P3-B11).
  */
 export const NotificationType = z.enum([
   'publish_failed',
@@ -28,6 +29,7 @@ export const NotificationType = z.enum([
   'task_assigned',
   'task_completed',
   'task_due',
+  'signin_expiring',
 ]);
 export type NotificationType = z.infer<typeof NotificationType>;
 

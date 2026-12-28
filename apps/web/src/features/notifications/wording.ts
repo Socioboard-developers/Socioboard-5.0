@@ -70,6 +70,21 @@ export function useNotificationWording() {
           body: t(`types.${n.type}.body`),
         };
       }
+      case 'signin_expiring': {
+        // A sign-in that can't be renewed expires within a week, then within a day (P3-B11).
+        const login = typeof n.params.login === 'string' ? n.params.login : null;
+        const accounts = typeof n.params.accounts === 'number' ? n.params.accounts : null;
+        if (!login || !name || accounts === null) return n;
+        return {
+          title: t(
+            n.params.stage === 'day'
+              ? 'types.signin_expiring.titleDay'
+              : 'types.signin_expiring.title',
+            { network: name, login },
+          ),
+          body: t('types.signin_expiring.body', { count: accounts }),
+        };
+      }
       default:
         return n;
     }

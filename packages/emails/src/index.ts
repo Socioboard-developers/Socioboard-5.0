@@ -7,9 +7,11 @@ import { createElement, type ReactElement } from 'react';
 import {
   AccountsNeedReconnecting,
   PublishFailed,
+  SignInsExpiring,
   WeeklyDigest,
   type AccountsNeedReconnectingProps,
   type PublishFailedProps,
+  type SignInsExpiringProps,
   type WeeklyDigestProps,
 } from './notifications';
 import { OpsAlert, type OpsAlertProps } from './ops';
@@ -78,6 +80,16 @@ export const accountsNeedReconnectingEmail = (input: AccountsNeedReconnectingPro
       ? `${first.name} needs reconnecting`
       : `${String(input.accounts.length)} accounts need reconnecting in ${input.workspace}`;
   return renderEmail(subject, createElement(AccountsNeedReconnecting, input));
+};
+
+/** Sign-ins that can't be renewed and expire soon (signin_expiring, P3-B11). */
+export const signInsExpiringEmail = (input: SignInsExpiringProps) => {
+  const [first] = input.logins;
+  const subject =
+    input.logins.length === 1 && first
+      ? `Your ${first.network} sign-in for ${first.name} expires soon`
+      : `${String(input.logins.length)} sign-ins expire soon in ${input.workspace}`;
+  return renderEmail(subject, createElement(SignInsExpiring, input));
 };
 
 /** The weekly summary (digest), for people who turned it on. */
