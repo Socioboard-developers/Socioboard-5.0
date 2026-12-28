@@ -19,7 +19,7 @@
 - [ ] P4-B8 Switch from mock to the real Python service once the spec is ready
 - [ ] P4-B9 AI content labels: mark assets, set network disclosure flags where supported
 - [ ] P4-B10 Basic abuse limits (per-workspace posting and AI rate limits) to protect our developer apps
-- [ ] P4-B11 Email templates: review request, approved, changes requested, task assigned
+- [x] P4-B11 Email templates: review request, approved, changes requested, task assigned — done 2026-12-28 (`packages/emails/src/notifications.tsx`, chosen in `notifications/emails.ts`): one design each, built from facts the listeners add (who acted, whether a post was approved then edited, whether a task has a due date), never the post's text, a review note or a task's title; posts sent for review within one window come as one email linking to the queue. Tests: each template, and events through to the sent email in the notifications integration test ([notifications](../backend/modules/notifications.md), QA NOTIF-32–35)
 
 ## Frontend
 - [x] P4-F1 Composer: Submit for review path; banner when editing an approved post — done 2026-10-08 (`features/composer`, [composer](../frontend/areas/composer.md)): the post's details carry `review` (needed, latest step); Submit for review in place of the send buttons while review is needed; banners for waiting (Take back / Review it), changes requested (with the note) and approved. QA COMP-100–103

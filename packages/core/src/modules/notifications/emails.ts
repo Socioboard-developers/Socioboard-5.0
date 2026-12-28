@@ -1,8 +1,12 @@
 import {
   accountsNeedReconnectingEmail,
+  changesRequestedEmail,
   notificationEmail,
+  postApprovedEmail,
   publishFailedEmail,
+  reviewRequestedEmail,
   signInsExpiringEmail,
+  taskAssignedEmail,
   type RenderedEmail,
 } from '@socioboard/emails';
 
@@ -136,6 +140,39 @@ function render(items: EmailItem[], url: string): Promise<RenderedEmail> {
         expiresAt: fact(i, 'expiresAt'),
         accounts: Number(fact(i, 'accounts')) || 1,
       })),
+    });
+  }
+  if (items.every((i) => i.type === 'review_requested')) {
+    // A post sent, taken back and sent again in one window counts once, as its latest sending.
+    const posts = [...new Map(items.map((i) => [i.link, i])).values()];
+    // One post opens in the queue; several, the queue itself (the link without `?post=`).
+    const queue = new URL(url);
+    queue.search = '';
+    return reviewRequestedEmail({
+      workspace,
+      url: posts.length === 1 ? url : queue.toString(),
+      requests: posts.map((i) => ({
+        actor: fact(i, 'actor') || 'Someone',
+        afterEdit: fact(i, 'afterEdit') === 'yes',
+      })),
+    });
+  }
+  // A post's decision and a task arrive one at a time; if one came twice in the window (approved
+  // again after an edit, a task given back), the latest is what holds.
+  const last = items.at(-1);
+  const actor = last ? fact(last, 'actor') || 'Someone' : 'Someone';
+  if (items.every((i) => i.type === 'post_approved')) {
+    return postApprovedEmail({ workspace, actor, url });
+  }
+  if (items.every((i) => i.type === 'changes_requested')) {
+    return changesRequestedEmail({ workspace, actor, url });
+  }
+  if (items.every((i) => i.type === 'task_assigned')) {
+    return taskAssignedEmail({
+      workspace,
+      actor,
+      hasDueDate: last ? fact(last, 'due') === 'yes' : false,
+      url,
     });
   }
   return notificationEmail({
