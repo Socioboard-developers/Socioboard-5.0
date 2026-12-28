@@ -231,6 +231,7 @@ export function registerNotificationListeners(
       link: `/w/${about.workspace.slug}/approvals?post=${p.postId}`,
       params: { postId: p.postId, actor: about.actor, afterEdit: p.afterEdit ? 1 : 0 },
       group: `review:${p.workspaceId}`,
+      facts: { actor: about.actor, afterEdit: p.afterEdit ? 'yes' : 'no' },
     });
   });
 
@@ -248,6 +249,7 @@ export function registerNotificationListeners(
       link: about.link,
       params: { postId: p.postId, actor: about.actor },
       group: `post:${p.postId}`,
+      facts: { actor: about.actor },
     });
   });
 
@@ -265,6 +267,7 @@ export function registerNotificationListeners(
       link: `/w/${about.workspace.slug}/compose/${p.postId}`,
       params: { postId: p.postId, actor: about.actor },
       group: `post:${p.postId}`,
+      facts: { actor: about.actor },
     });
   });
 
@@ -368,6 +371,8 @@ export function registerNotificationListeners(
       link: about.link,
       params: { taskId: p.taskId, actor, task: about.task.title },
       group: `task:${p.taskId}`,
+      // Not the title: the email leaves it out, like the English text.
+      facts: { actor, due: about.task.dueAt ? 'yes' : 'no' },
     });
   });
 

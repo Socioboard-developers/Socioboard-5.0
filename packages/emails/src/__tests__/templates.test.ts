@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   accountsNeedReconnectingEmail,
+  changesRequestedEmail,
   invitation,
   magicLink,
   notificationEmail,
   opsAlertEmail,
+  postApprovedEmail,
   publishFailedEmail,
   resetPassword,
+  reviewRequestedEmail,
   signInsExpiringEmail,
+  taskAssignedEmail,
   verifyEmail,
   weeklyDigestEmail,
   type RenderedEmail,
@@ -33,6 +37,31 @@ const cases: [string, () => Promise<RenderedEmail>, string][] = [
         url,
       }),
     'A post couldn’t be published',
+  ],
+  [
+    'review requested',
+    () =>
+      reviewRequestedEmail({
+        workspace: 'Acme',
+        requests: [{ actor: 'Ana', afterEdit: false }],
+        url,
+      }),
+    'Ana sent a post for review in Acme',
+  ],
+  [
+    'post approved',
+    () => postApprovedEmail({ workspace: 'Acme', actor: 'Ben', url }),
+    'Ben approved your post in Acme',
+  ],
+  [
+    'changes requested',
+    () => changesRequestedEmail({ workspace: 'Acme', actor: 'Ben', url }),
+    'Ben asked for changes to your post in Acme',
+  ],
+  [
+    'task assigned',
+    () => taskAssignedEmail({ workspace: 'Acme', actor: 'Ana', hasDueDate: false, url }),
+    'Ana gave you a task in Acme',
   ],
 ];
 
@@ -230,5 +259,83 @@ describe('ops alert', () => {
     expect(email.text).toContain('https://app.example.com/admin/publishing');
     expect(email.html).toContain('Open publishing');
     expect(email.html).toContain('&lt;instagram&gt;');
+  });
+});
+
+describe('review requested', () => {
+  it('one post: who sent it, and why it needs another look after an edit', async () => {
+    const fresh = await reviewRequestedEmail({
+      workspace: 'Acme',
+      requests: [{ actor: 'Ana', afterEdit: false }],
+      url,
+    });
+    expect(fresh.text).toContain('Ana sent a post for review in Acme.');
+    expect(fresh.text).not.toContain('another look');
+    expect(fresh.text).toContain('Review the post');
+    const edited = await reviewRequestedEmail({
+      workspace: 'Acme',
+      requests: [{ actor: 'Ana', afterEdit: true }],
+      url,
+    });
+    expect(edited.text).toContain('approved before, then edited, so it needs another look');
+  });
+
+  it('several: counted in the subject, each sender listed, a link to the queue', async () => {
+    const email = await reviewRequestedEmail({
+      workspace: 'Acme',
+      requests: [
+        { actor: 'Ana', afterEdit: false },
+        { actor: 'Raj', afterEdit: true },
+      ],
+      url,
+    });
+    expect(email.subject).toBe('2 posts are waiting for your review in Acme');
+    expect(email.text).toContain('From Ana');
+    expect(email.text).toContain('From Raj');
+    expect(email.text).toContain('Approved before, then edited');
+    expect(email.text).toContain('Open the review queue');
+  });
+
+  it('escapes a name someone chose', async () => {
+    const email = await reviewRequestedEmail({
+      workspace: 'Acme',
+      requests: [{ actor: '<b>Ana</b>', afterEdit: false }],
+      url,
+    });
+    expect(email.html).not.toContain('<b>Ana</b>');
+    expect(email.html).toContain('&lt;b&gt;Ana&lt;/b&gt;');
+  });
+});
+
+describe('review decisions', () => {
+  it('approved: who approved it and that it can go out now', async () => {
+    const email = await postApprovedEmail({ workspace: 'Acme', actor: 'Ben', url });
+    expect(email.text).toContain('Ben approved your post in Acme');
+    expect(email.text).toContain('scheduled or published now');
+    expect(email.text).toContain('Open the post');
+  });
+
+  it('changes requested: points to the note in the app, never quotes it', async () => {
+    const email = await changesRequestedEmail({ workspace: 'Acme', actor: 'Ben', url });
+    expect(email.text).toContain('Ben reviewed your post in Acme and asked for changes');
+    expect(email.text).toContain('note is at the top of the post');
+    expect(email.text).toContain('send it for review again');
+    expect(email.text).toContain('Fix the post');
+  });
+});
+
+describe('task assigned', () => {
+  it('who gave it, and whether it has a due date, without its title', async () => {
+    const plain = await taskAssignedEmail({
+      workspace: 'Acme',
+      actor: 'Ana',
+      hasDueDate: false,
+      url,
+    });
+    expect(plain.text).toContain('Ana gave you a task in Acme.');
+    expect(plain.text).not.toContain('due');
+    expect(plain.text).toContain('Open the task');
+    const due = await taskAssignedEmail({ workspace: 'Acme', actor: 'Ana', hasDueDate: true, url });
+    expect(due.text).toContain('It has a due date.');
   });
 });

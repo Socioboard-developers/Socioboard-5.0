@@ -27,4 +27,5 @@ Shown on the review panel and on post detail. Threaded one level; @mention membe
 - Everyone else who writes posts: **My submissions**, their posts in review, approved or scheduled; a row opens the composer.
 - The sidebar's **Approvals** link counts posts waiting, for people who approve ("100+" past 100); review steps are status changes, so the count, the queue and open pages follow live.
 - Notifications (P4-B3): approvers hear of a post sent for review, the author of an approval or a request for changes; the bell words them from who acted.
-- Not yet: keyboard shortcuts (J/K, A, R), the review emails' own designs (P4-B11).
+- Review emails have their own designs (P4-B11): a post to review (or several, linking to the queue), approved, changes asked for ([notifications](../../backend/modules/notifications.md)).
+- Not yet: keyboard shortcuts (J/K, A, R).

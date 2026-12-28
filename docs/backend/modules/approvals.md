@@ -56,11 +56,11 @@ The notifications module's listeners (`notifications/listeners.ts`) turn these e
 - `post.submitted` → `review_requested` to the members who can approve it (`posts:approve`), linking to `/w/<slug>/approvals?post=<id>`; after an edit reset an approval, the body says it needs another look.
 - `post.approved` → `post_approved` (linking to the post), `post.changes_requested` → `changes_requested` (linking to the composer, where the note shows at the top), to its author.
 - `post.commented` → `mentioned` to whoever it mentions; for a new comment, `post_commented` to the post's author ("your post") and everyone who commented on it before ("a post you commented on"). A mention wins, so nobody hears twice. Links go to `/w/<slug>/posts/<id>?comment=<commentId>`.
-- Email by default for review requests, decisions and mentions; comments in the app only. Until P4-B11 designs their emails, they use the plain notification email.
+- Email by default for review requests, decisions and mentions; comments in the app only. Review requests, approvals and requests for changes have their own emails (P4-B11, [notifications](notifications.md)); mentions use the plain notification email.
 
 ## Rules
 - **Who needs review:** Contributors always; everyone when the workspace has `requireReviewForAll`.
 - **Editing resets approval:** changing content or targets of an `approved` or `scheduled` post returns it to `in_review` (and unschedules it, in the same transaction as the edit, with a `submitted` step and `post.submitted` with `afterEdit`) unless the editor has `posts:approve`. Changing only labels doesn't.
 - Authors can't approve their own posts when `requireReviewForAll` is on.
 - Approval checks member account access: a reviewer must have access to every target account.
-- Emits `post.submitted`, `post.approved`, `post.changes_requested`, `post.withdrawn` (audited) and `post.commented`; notifications as above (their email designs with P4-B11).
+- Emits `post.submitted`, `post.approved`, `post.changes_requested`, `post.withdrawn` (audited) and `post.commented`; notifications as above (their emails' designs: P4-B11).

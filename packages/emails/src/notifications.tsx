@@ -226,3 +226,123 @@ export function WeeklyDigest({ name, workspaces }: WeeklyDigestProps) {
     </EmailLayout>
   );
 }
+
+// Review and tasks (P4-B11). Like the others, they say who did what and where, never the post's
+// text, a reviewer's note or a task's title: those stay in the app, behind the button.
+
+export interface ReviewRequestedProps {
+  workspace: string;
+  /** Each post sent for review in the window: who sent it, and whether it was approved, then edited. */
+  requests: { actor: string; afterEdit: boolean }[];
+  /** The post in the review queue (one), or the queue (several). */
+  url: string;
+}
+
+export function ReviewRequested({ workspace, requests, url }: ReviewRequestedProps) {
+  const one = requests.length === 1 ? requests[0] : undefined;
+  return (
+    <EmailLayout
+      preview={
+        one
+          ? `${one.actor} sent a post for review in ${workspace}`
+          : `${String(requests.length)} posts are waiting for your review in ${workspace}`
+      }
+      footer={`You're receiving this because you can approve posts in ${workspace}. ${SETTINGS}`}
+    >
+      <Heading>
+        {one
+          ? 'A post is waiting for your review'
+          : `${String(requests.length)} posts are waiting for your review`}
+      </Heading>
+      {one ? (
+        <Paragraph>
+          {`${one.actor} sent a post for review in ${workspace}.`}
+          {one.afterEdit ? ' It was approved before, then edited, so it needs another look.' : ''}
+        </Paragraph>
+      ) : (
+        <>
+          <Paragraph>{`These were sent for review in ${workspace}:`}</Paragraph>
+          {requests.map((r, i) => (
+            <Row
+              key={i}
+              name={`From ${r.actor}`}
+              detail={r.afterEdit ? 'Approved before, then edited: needs another look' : 'New'}
+            />
+          ))}
+        </>
+      )}
+      <Paragraph>
+        {one
+          ? 'Open it to approve it, approve and schedule it, or ask for changes.'
+          : 'Open the review queue to approve each one or ask for changes.'}
+      </Paragraph>
+      <Action href={url} label={one ? 'Review the post' : 'Open the review queue'} />
+    </EmailLayout>
+  );
+}
+
+export interface ReviewDecisionProps {
+  workspace: string;
+  /** Who reviewed the post. */
+  actor: string;
+  /** The post (approved), or the post in the composer (changes requested). */
+  url: string;
+}
+
+export function PostApproved({ workspace, actor, url }: ReviewDecisionProps) {
+  return (
+    <EmailLayout
+      preview={`${actor} approved your post in ${workspace}`}
+      footer={`You're receiving this because you wrote this post in ${workspace}. ${SETTINGS}`}
+    >
+      <Heading>Your post was approved</Heading>
+      <Paragraph>
+        {`${actor} approved your post in ${workspace}. It can be scheduled or published now.`}
+      </Paragraph>
+      <Action href={url} label="Open the post" />
+    </EmailLayout>
+  );
+}
+
+export function ChangesRequested({ workspace, actor, url }: ReviewDecisionProps) {
+  return (
+    <EmailLayout
+      preview={`${actor} asked for changes to your post in ${workspace}`}
+      footer={`You're receiving this because you wrote this post in ${workspace}. ${SETTINGS}`}
+    >
+      <Heading>Changes requested on your post</Heading>
+      <Paragraph>
+        {`${actor} reviewed your post in ${workspace} and asked for changes. Their note is at the top of the post when you open it.`}
+      </Paragraph>
+      <Paragraph>Make the changes, then send it for review again.</Paragraph>
+      <Action href={url} label="Fix the post" />
+    </EmailLayout>
+  );
+}
+
+export interface TaskAssignedProps {
+  workspace: string;
+  /** Who gave the task. */
+  actor: string;
+  hasDueDate: boolean;
+  /** The task on the Tasks page. */
+  url: string;
+}
+
+export function TaskAssigned({ workspace, actor, hasDueDate, url }: TaskAssignedProps) {
+  return (
+    <EmailLayout
+      preview={`${actor} gave you a task in ${workspace}`}
+      footer={`You're receiving this because you were given a task in ${workspace}. ${SETTINGS}`}
+    >
+      <Heading>You have a new task</Heading>
+      <Paragraph>{`${actor} gave you a task in ${workspace}.`}</Paragraph>
+      <Paragraph>
+        {hasDueDate
+          ? 'It has a due date. Open it to see what to do and when it’s due.'
+          : 'Open it to see what to do.'}
+      </Paragraph>
+      <Action href={url} label="Open the task" />
+    </EmailLayout>
+  );
+}

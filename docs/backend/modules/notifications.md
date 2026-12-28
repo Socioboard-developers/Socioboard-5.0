@@ -63,6 +63,10 @@ Shapes are in `packages/contracts/src/notifications.ts`. Notifications are a use
   - **Publish failed** ("A post couldn't be published to Facebook", or "… to 3 accounts"): each delivery that failed, as "Halden Coffee on Facebook" with the network's reason, and "Open the post". Never the post's text.
   - **Needs reconnecting** ("Halden Coffee needs reconnecting", or "3 accounts need reconnecting in Acme"): each account with its reason, that scheduled posts to it will fail, and "Reconnect accounts".
   - **Sign-ins expiring** ("Your LinkedIn sign-in for Chethan expires soon", or "2 sign-ins expire soon in Acme"): each sign-in with when it expires (in UTC: an email can't know the reader's timezone) and how many accounts stop posting, and "Reconnect the sign-in" (the accounts page, on that login: `/w/<slug>/accounts?login=<id>`).
+  - **Sent for review** (P4-B11; "Ana sent a post for review in Acme", or "2 posts are waiting for your review in Acme"): who sent each, and that one approved, then edited, needs another look; "Review the post" opens it in the queue, or "Open the review queue" for several.
+  - **Approved** ("Ben approved your post in Acme", "Open the post") and **changes requested** ("Ben asked for changes to your post in Acme", "Fix the post", opening the composer where the note shows). If one comes twice in a window, the latest holds.
+  - **Task given to you** ("Ana gave you a task in Acme"): whether it has a due date, and "Open the task".
+  - None of these quote the post, a review note or a task's title (facts: `actor`, `afterEdit`, `due`). Mentions, task done and task due use the plain template.
   - A window mixing kinds (a post's failure with its published copy, for someone who turned those emails on) uses the plain template (`notificationEmail`).
 - English text (`title`, `body`) is the fallback; `params` carries what the UI needs to word it (post, target, account ids, network, error kind). Links are app paths: `/w/<slug>/posts/<postId>`, `/w/<slug>/accounts?account=<id>`.
 
