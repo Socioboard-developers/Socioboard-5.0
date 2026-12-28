@@ -1,4 +1,4 @@
-import type { NetworkId, SocialAccount } from '@socioboard/contracts';
+import type { NetworkId, ShortenerConnectResult, SocialAccount } from '@socioboard/contracts';
 import {
   Avatar,
   Badge,
@@ -38,6 +38,7 @@ import { AccountDrawer } from './account-drawer';
 import { ConnectDialog } from './connect-dialog';
 import { GroupsTab } from './groups-tab';
 import { LoginDrawer } from './login-drawer';
+import { ShortenerTab } from './shortener-tab';
 
 export interface AccountsSearch {
   /** The account whose details are open. */
@@ -46,8 +47,12 @@ export interface AccountsSearch {
   login?: string | undefined;
   /** A connect that failed before it knew the workspace (from `/?connectError=`). */
   connectError?: string | undefined;
-  /** The Groups tab (P3-F3); the accounts list when absent. */
-  tab?: 'groups' | undefined;
+  /** The Groups tab (P3-F3) or the Link shortener tab (P3-F4); the accounts list when absent. */
+  tab?: 'groups' | 'shortener' | undefined;
+  /** Back from the shortener's sign-in (`/w/:slug/accounts/shortener?result=`). */
+  shortenerResult?: ShortenerConnectResult | undefined;
+  /** The shortener's sign-in failed (`?error=`); only ever looked up, never shown. */
+  shortenerError?: string | undefined;
 }
 
 /** `/w/:slug/accounts`: connected accounts by network, then by the login they come through. */
@@ -153,7 +158,10 @@ export function AccountsPage({
         }
       />
       <NavTabs aria-label={t('tabs.label')}>
-        {([undefined, 'groups'] as const).map((tab) => (
+        {(canConnect
+          ? ([undefined, 'groups', 'shortener'] as const)
+          : ([undefined, 'groups'] as const)
+        ).map((tab) => (
           <Link
             key={tab ?? 'accounts'}
             to="/w/$slug/accounts"
@@ -162,7 +170,7 @@ export function AccountsPage({
             // "Accounts" (no ?tab) must not light up on the Groups tab.
             activeOptions={{ includeSearch: true, explicitUndefined: true }}
           >
-            {t(tab ? 'tabs.groups' : 'tabs.accounts')}
+            {t(tab ? `tabs.${tab}` : 'tabs.accounts')}
           </Link>
         ))}
       </NavTabs>
@@ -182,6 +190,15 @@ export function AccountsPage({
           )}
           {search.tab === 'groups' ? (
             <GroupsTab accounts={accounts.data ?? []} canManage={canManage} />
+          ) : search.tab === 'shortener' && canConnect ? (
+            <ShortenerTab
+              canManage={canManage}
+              result={search.shortenerResult}
+              error={search.shortenerError}
+              onDismissNotice={() => {
+                onSearchChange({ shortenerResult: undefined, shortenerError: undefined });
+              }}
+            />
           ) : (
             body
           )}

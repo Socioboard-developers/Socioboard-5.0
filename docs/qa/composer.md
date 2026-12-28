@@ -89,5 +89,12 @@ The most important screen: write once, tailor per network, see how it will look,
 - [ ] **COMP-102** Sent back: the draft shows "… asked for changes" with the reviewer's note; Submit for review is offered again.
 - [ ] **COMP-103** Approved: an editor sees Publish now and Schedule again. A contributor editing it sees "Changing it sends it back for review"; saving a change puts it back in review and unschedules it.
 
+## Shorten links
+- [ ] **COMP-110** With Bitly connected (Accounts → Link shortener): type text with a link → **Shorten link** appears under the text; with two links it reads **Shorten 2 links**. Without Bitly connected, or with no link, it isn't there.
+- [ ] **COMP-111** Press it → each link becomes a bit.ly link where it was; a full stop or bracket after a link stays outside it; the button goes away.
+- [ ] **COMP-112** The same in a network's own text tab and in the first comment.
+- [ ] **COMP-113** A link that is already a bit.ly link isn't offered again.
+- [ ] **COMP-114** Disconnect the Bitly account from bitly.com, then press Shorten → a message says an admin reconnects it; the link stays as it was.
+
 ## Not built yet
-Options panels for YouTube and TikTok and their previews (phase 3, with each network), Shorten link (phase 3, Bitly), Generate with AI (phase 4).
+Options panels for YouTube and TikTok and their previews (phase 3, with each network), Generate with AI (phase 4).

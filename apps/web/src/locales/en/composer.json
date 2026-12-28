@@ -375,5 +375,11 @@
     "noBoards": "{{account}} has no boards yet. Create one on Pinterest, then choose it here.",
     "title": "Title",
     "titleHint": "Optional. Shown in bold above the description."
+  },
+  "shorten": {
+    "button_one": "Shorten link",
+    "button_other": "Shorten {{count}} links",
+    "done_one": "Link shortened.",
+    "done_other": "{{count}} links shortened."
   }
 }

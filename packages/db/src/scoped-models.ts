@@ -27,6 +27,8 @@ export const WORKSPACE_SCOPED_MODELS: readonly string[] = [
   'PostComment',
   'Task',
   'AiJob',
+  'ShortenerConnection',
+  'ShortLink',
   // Read through the user (a feed spans workspaces); scoped only when written for a workspace.
   'Notification',
 ];

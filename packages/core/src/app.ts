@@ -1,7 +1,7 @@
 // The API's composition root: platform + modules + request pipeline, in one place. apps/api runs
 // it; integration tests build the same app, so they exercise the real wiring.
-import { apiRoutes, type RouteDefinition } from '@socioboard/contracts';
-import type { Registry } from '@socioboard/providers';
+import { apiRoutes, type RouteDefinition, type ShortenerProvider } from '@socioboard/contracts';
+import type { LinkShortener, Registry } from '@socioboard/providers';
 import type { Server as HttpServer } from 'node:http';
 
 import express, { type Express } from 'express';
@@ -41,6 +41,7 @@ import {
 import { createTaskService, registerTaskRoutes } from './modules/tasks';
 import { registerPostRoutes } from './modules/posts';
 import { registerSchedulingRoutes } from './modules/scheduling';
+import { createShortenerCallbackRouter, registerShortLinkRoutes } from './modules/shortlinks';
 import {
   createAccountGroupService,
   createOAuthCallbackRouter,
@@ -84,6 +85,8 @@ export interface ApiAppOptions {
   extend?: (app: Express) => void;
   /** Network adapters; defaults to those configured in the environment (tests pass fakes). */
   registry?: Registry;
+  /** Link shorteners; default to those configured in the environment (tests pass fakes). */
+  shorteners?: Partial<Record<ShortenerProvider, LinkShortener>>;
 }
 
 export interface ApiApp {
@@ -166,14 +169,26 @@ export function createApiApp(platform: Platform, options: ApiAppOptions = {}): A
     }),
   );
 
-  const publishing = createPublishingServices(platform, { registry: options.registry });
-  const { socialAccounts, posts, scheduling, queueSlots, calendar, recurrence, mediaUrls } =
-    publishing;
+  const publishing = createPublishingServices(platform, {
+    registry: options.registry,
+    shorteners: options.shorteners,
+  });
+  const {
+    socialAccounts,
+    shortLinks,
+    posts,
+    scheduling,
+    queueSlots,
+    calendar,
+    recurrence,
+    mediaUrls,
+  } = publishing;
   registerSocialAccountRoutes(
     api,
     socialAccounts,
     createAccountGroupService({ db: platform.db, events: platform.events }),
   );
+  registerShortLinkRoutes(api, shortLinks);
   registerPostRoutes(api, posts);
   registerSchedulingRoutes(api, scheduling, queueSlots, recurrence, calendar);
   registerApprovalRoutes(
@@ -283,6 +298,8 @@ export function createApiApp(platform: Platform, options: ApiAppOptions = {}): A
     rateLimit({ kv: platform.kv, name: 'oauth', windowSec: 60, max: 60 }),
     session(authModule.resolveSession),
   );
+  // Bitly's callback first: the social logins' router takes any other /api/oauth/:provider.
+  app.use(createShortenerCallbackRouter(shortLinks));
   app.use(createOAuthCallbackRouter(socialAccounts));
 
   // Media networks fetch themselves (media.<domain> points here); signed and expiring.

@@ -50,5 +50,15 @@ Networks available now: **Facebook Pages, Instagram, X, Threads, LinkedIn profil
 - [ ] **ACC-45** A group with an account that needs reconnecting or is paused: its card says how many can't post right now.
 - [ ] **ACC-46** As editor, contributor or viewer: the groups are listed, with no New group, pencil or bin.
 
+## Link shortener
+- [ ] **ACC-50** As owner or admin: Accounts → **Link shortener** tab. As editor, contributor or viewer: no such tab.
+- [ ] **ACC-51** On a server without Bitly's keys: the tab says link shortening isn't set up, with no Connect button.
+- [ ] **ACC-52** **Connect Bitly** → Bitly's sign-in → allow → back on the tab with "Connected <account>": the account, "Short links on bit.ly" (or the account's own domain), who connected it and when.
+- [ ] **ACC-53** Cancel on Bitly's sign-in page → back on the tab with "The sign-in was cancelled", nothing connected.
+- [ ] **ACC-54** **Shorten links when posts go out** on → publish a post with a link → the post on the network has a short link; off → the link goes out as written.
+- [ ] **ACC-55** **Reconnect** → Bitly's sign-in → back with "Reconnected <account>".
+- [ ] **ACC-56** **Disconnect** → it asks, saying short links already in posts keep working → the tab offers Connect Bitly again, and no "Connected <account>" notice is left above it; a short link in a published post still opens its page.
+- [ ] **ACC-57** On a server with a wrong Bitly client ID or secret: **Connect Bitly** → an error message says Bitly didn't accept the server's keys, and you stay on the tab (no Bitly error page).
+
 ## Not built yet
-LinkedIn company pages (waiting for LinkedIn's approval), YouTube, TikTok, Snapchat (phase 3, one at a time), the Bitly link shortener (phase 3), the account feed (6.1), plan limits (phase 5).
+LinkedIn company pages (waiting for LinkedIn's approval), YouTube, TikTok, Snapchat (phase 3, one at a time), the account feed (6.1), plan limits (phase 5).

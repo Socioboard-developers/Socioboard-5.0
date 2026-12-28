@@ -38,6 +38,7 @@ const NO_NOTIFICATIONS: Reply = [200, { items: [], nextCursor: null, unreadCount
 const NO_GROUPS: Reply = [200, { items: [] }];
 const NO_REVIEWS: Reply = [200, { items: [], nextCursor: null }];
 const NO_ITEMS: Reply = [200, { items: [] }];
+const NO_SHORTENER: Reply = [200, { available: false, shortener: null }];
 
 export function mockServer(handlers: Record<string, Handler | Reply>) {
   const calls: { key: string; search: string; body: unknown; headers: Record<string, string> }[] =
@@ -59,25 +60,27 @@ export function mockServer(handlers: Record<string, Handler | Reply>) {
       [...request.headers.entries()].map(([name, value]) => [name.toLowerCase(), value]),
     );
     calls.push({ key, search: url.search, body, headers });
-    // The app shell's bell asks on every page, the composer for account groups, and a post's
-    // page for its comments; tests that don't care get empty lists.
+    // The app shell's bell asks on every page, the composer for account groups and the link
+    // shortener, and a post's page for its comments; tests that don't care get empty lists.
     const handler =
       handlers[key] ??
       (key === 'GET /api/v1/notifications'
         ? NO_NOTIFICATIONS
         : /^GET \/api\/v1\/workspaces\/[^/]+\/account-groups$/.test(key)
           ? NO_GROUPS
-          : // The sidebar counts posts waiting for review, for people who approve them.
-            /^GET \/api\/v1\/workspaces\/[^/]+\/reviews$/.test(key)
-            ? NO_REVIEWS
-            : // A post's comments and who can be mentioned, on its page and the review panel.
-              /^GET \/api\/v1\/workspaces\/[^/]+\/posts\/[^/]+\/(comments|mentionable)$/.test(key)
-              ? NO_ITEMS
-              : // A post's tasks, on its page.
-                /^GET \/api\/v1\/workspaces\/[^/]+\/tasks$/.test(key) &&
-                  url.searchParams.has('postId')
-                ? NO_REVIEWS
-                : undefined);
+          : /^GET \/api\/v1\/workspaces\/[^/]+\/shortener$/.test(key)
+            ? NO_SHORTENER
+            : // The sidebar counts posts waiting for review, for people who approve them.
+              /^GET \/api\/v1\/workspaces\/[^/]+\/reviews$/.test(key)
+              ? NO_REVIEWS
+              : // A post's comments and who can be mentioned, on its page and the review panel.
+                /^GET \/api\/v1\/workspaces\/[^/]+\/posts\/[^/]+\/(comments|mentionable)$/.test(key)
+                ? NO_ITEMS
+                : // A post's tasks, on its page.
+                  /^GET \/api\/v1\/workspaces\/[^/]+\/tasks$/.test(key) &&
+                    url.searchParams.has('postId')
+                  ? NO_REVIEWS
+                  : undefined);
     if (!handler) throw new Error(`Unexpected request in test: ${key}`);
     const [status, reply] = typeof handler === 'function' ? await handler({ body, url }) : handler;
     return new Response(reply === undefined ? null : JSON.stringify(reply), {

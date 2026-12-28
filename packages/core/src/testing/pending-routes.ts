@@ -6,11 +6,6 @@ import { apiRoutes, type RouteDefinition } from '@socioboard/contracts';
  * The route checks skip only these, and fail when a listed route is already mounted.
  */
 export const PENDING_ROUTES: Readonly<Record<string, string>> = {
-  getShortener: 'P3-B8',
-  connectShortener: 'P3-B8',
-  updateShortener: 'P3-B8',
-  disconnectShortener: 'P3-B8',
-  shortenLink: 'P3-B8',
   getAiStatus: 'P4-B7',
   createAiJob: 'P4-B7',
   listAiJobs: 'P4-B7',

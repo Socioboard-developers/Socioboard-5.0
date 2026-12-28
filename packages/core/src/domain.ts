@@ -1,6 +1,7 @@
 // The social-accounts, posts and publishing services, wired together once for both processes:
 // the API queues publish jobs and the worker runs them, with the same code on each side.
-import type { Registry } from '@socioboard/providers';
+import type { ShortenerProvider } from '@socioboard/contracts';
+import type { LinkShortener, Registry } from '@socioboard/providers';
 
 import { createMediaUrlSigner, type MediaUrlSigner } from './modules/media';
 import {
@@ -29,6 +30,11 @@ import {
   type SchedulingService,
 } from './modules/scheduling';
 import {
+  createShortLinkService,
+  createShorteners,
+  type ShortLinkService,
+} from './modules/shortlinks';
+import {
   createNetworkRegistry,
   createSocialAccountService,
   type SocialAccountService,
@@ -39,6 +45,8 @@ import type { Platform, QueueDefinition } from './platform';
 export interface PublishingServices {
   registry: Registry;
   socialAccounts: SocialAccountService;
+  /** The workspace's link shortener; the publish job shortens links through it (P3-B8). */
+  shortLinks: ShortLinkService;
   posts: PostService;
   scheduling: SchedulingService;
   queueSlots: QueueSlotService;
@@ -58,7 +66,11 @@ export interface PublishingServices {
 
 export function createPublishingServices(
   platform: Platform,
-  options: { registry?: Registry | undefined } = {},
+  options: {
+    registry?: Registry | undefined;
+    /** Link shorteners; default to those configured in the environment (tests pass fakes). */
+    shorteners?: Partial<Record<ShortenerProvider, LinkShortener>> | undefined;
+  } = {},
 ): PublishingServices {
   const { db, storage, clock, logger, events, config } = platform;
   const registry = options.registry ?? createNetworkRegistry(config, logger);
@@ -72,6 +84,17 @@ export function createPublishingServices(
     appUrl: config.appUrl,
     lookupMembership: createMembershipLookup(db),
     realtime: platform.realtime,
+  });
+  const shortLinks = createShortLinkService({
+    db,
+    crypto: platform.crypto,
+    kv: platform.kv,
+    clock,
+    logger,
+    events,
+    appUrl: config.appUrl,
+    lookupMembership: createMembershipLookup(db),
+    shorteners: options.shorteners ?? createShorteners(config, logger),
   });
 
   const mediaUrls = createMediaUrlSigner({
@@ -96,6 +119,12 @@ export function createPublishingServices(
     getCredentials: socialAccounts.getCredentials,
     markReauthRequired: socialAccounts.markReauthRequired,
     recomputeStatus: (workspaceId, postId) => posts.recomputeStatus(workspaceId, postId),
+    shortenLinks: (workspaceId, targetId, text) =>
+      shortLinks.shortenForTarget(workspaceId, targetId, text).catch((err: unknown) => {
+        // Never fail a post because of the shortener (shortlinks.md, Rules).
+        logger.warn({ err, targetId }, 'auto-shorten failed; publishing the original links');
+        return { text, warnings: ['Links were not shortened: the shortener failed'] };
+      }),
   });
 
   const posts = createPostService({
@@ -189,6 +218,7 @@ export function createPublishingServices(
   return {
     registry,
     socialAccounts,
+    shortLinks,
     posts,
     scheduling,
     queueSlots,

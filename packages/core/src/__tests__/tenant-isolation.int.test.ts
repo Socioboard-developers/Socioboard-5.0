@@ -27,7 +27,7 @@ type Ids = Record<
 
 /**
  * How each route relates to tenant data:
- * - workspace: acts on the :workspaceId only (outsider check)
+ * - workspace: acts on the :workspaceId only (outsider check); `params` overrides a path value
  * - resource: names a workspace-owned object in its path (outsider + foreign-id checks)
  * - list: returns workspace-owned objects (outsider + "no foreign items" checks)
  * - bodyRef: a body field names a workspace-owned object (foreign-id check with that body)
@@ -35,7 +35,7 @@ type Ids = Record<
  * - admin: the platform admin console; any other user is refused
  */
 type Kind =
-  | { kind: 'workspace'; body?: (a: Ids) => object }
+  | { kind: 'workspace'; body?: (a: Ids) => object; params?: Partial<Ids> }
   | { kind: 'resource'; body?: (a: Ids) => object }
   | { kind: 'list'; idsOf: keyof Ids; query?: (a: Ids) => string }
   | { kind: 'bodyRef'; body: (a: Ids) => object }
@@ -185,7 +185,7 @@ const CLASSIFIED: Record<string, Kind> = {
   reportClientError: { kind: 'user' },
   // shortlinks (P3-B8): the workspace's own shortener
   getShortener: { kind: 'workspace' },
-  connectShortener: { kind: 'workspace' },
+  connectShortener: { kind: 'workspace', params: { provider: 'bitly' } },
   updateShortener: { kind: 'workspace', body: () => ({ autoShorten: true }) },
   disconnectShortener: { kind: 'workspace' },
   shortenLink: { kind: 'workspace', body: () => ({ url: 'https://example.com/' }) },
@@ -345,7 +345,12 @@ describe('tenant isolation harness', () => {
       const k = CLASSIFIED[name];
       if (!k || k.kind === 'user' || k.kind === 'admin') continue;
       const body = 'body' in k ? k.body(a) : undefined;
-      const res = await attacker.send(route.method, fillPath(route.path, a), body);
+      const params = 'params' in k ? k.params : undefined;
+      const res = await attacker.send(
+        route.method,
+        fillPath(route.path, { ...a, ...params }),
+        body,
+      );
       if (res.status !== 404 || code(res) !== 'WORKSPACE_NOT_FOUND') {
         failures.push(`${name}: ${String(res.status)} ${code(res) ?? ''}`);
       }
