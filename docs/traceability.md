@@ -45,11 +45,11 @@ As of 2026-09-23 · See also: [Stages](stages/README.md), [Backend](backend/READ
 | workspaces | [workspaces](backend/modules/workspaces.md) | 0 · P0-B5 · 4 · P4-B4 (account access) |
 | media | [media](backend/modules/media.md) | 0 · P0-B6 · 1 · P1-B8, P1-B10 |
 | audit | [audit](backend/modules/audit.md) | 0 · P0-B7 · 5 · P5-F3 (view) |
-| social-accounts | [social-accounts](backend/modules/social-accounts.md) | 1 · P1-B5 · 2 · P2-B7 · 3 · P3-F3 (groups) · 4 · P4-B4 (account access) |
+| social-accounts | [social-accounts](backend/modules/social-accounts.md) | 1 · P1-B5 · 2 · P2-B7 · 3 · P3-F3 (groups), P3-B11 (expiry reminders) · 4 · P4-B4 (account access) |
 | posts | [posts](backend/modules/posts.md) | 1 · P1-B6, P1-B11 · 3 · P3-B9 (overrides) · 4 · P4-B4 (account access) |
 | publishing | [publishing](backend/modules/publishing.md) | 1 · P1-B7 · 2 · P2-B5, P2-B6 · 4 · P4-B9 (AI labels) |
 | scheduling | [scheduling](backend/modules/scheduling.md) | 2 · P2-B2–B5, P2-B9 · 4 · P4-B4 (account access) |
-| notifications | [notifications](backend/modules/notifications.md) | 2 · P2-B8, P2-B12 · 4 · P4-B3, P4-B11 |
+| notifications | [notifications](backend/modules/notifications.md) | 2 · P2-B8, P2-B12 · 3 · P3-B11 · 4 · P4-B3, P4-B11 |
 | admin | [admin](backend/modules/admin.md) | 2 · P2-B10 · 5 · P5-B5 · 6.1 · P6-B10 |
 | shortlinks | [shortlinks](backend/modules/shortlinks.md) | 3 · P3-B8 |
 | approvals | [approvals](backend/modules/approvals.md) | 4 · P4-B2, P4-B3 |

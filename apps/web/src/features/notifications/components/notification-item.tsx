@@ -8,6 +8,7 @@ import {
   ListChecks,
   ListTodo,
   ClipboardCheck,
+  KeyRound,
   MessageCircle,
   MessageSquareWarning,
   PlugZap,
@@ -31,6 +32,7 @@ const ICONS = {
   task_assigned: { icon: ListTodo, tone: 'text-ring bg-chip' },
   task_completed: { icon: ListChecks, tone: 'text-success bg-chip' },
   task_due: { icon: CalendarClock, tone: 'text-warning bg-warning-tint' },
+  signin_expiring: { icon: KeyRound, tone: 'text-warning bg-warning-tint' },
 } satisfies Record<Notification['type'], { icon: unknown; tone: string }>;
 
 /**

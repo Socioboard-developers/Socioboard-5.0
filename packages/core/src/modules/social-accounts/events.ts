@@ -54,4 +54,17 @@ export interface SocialAccountEvents extends Record<string, unknown> {
     connectionId: string;
     reason: string;
   };
+  /**
+   * A sign-in that can't be renewed (LinkedIn's 60 days) expires soon: a week before, then a day
+   * before (`stage`), once each per expiry (P3-B11). `accountIds` are the accounts that stop
+   * posting when it does; reconnecting before then keeps them going.
+   */
+  'connection.expiring': {
+    workspaceId: string;
+    connectionId: string;
+    provider: LoginProvider;
+    expiresAt: string;
+    stage: 'week' | 'day';
+    accountIds: string[];
+  };
 }

@@ -2,6 +2,7 @@ import {
   accountsNeedReconnectingEmail,
   notificationEmail,
   publishFailedEmail,
+  signInsExpiringEmail,
   type RenderedEmail,
 } from '@socioboard/emails';
 
@@ -122,6 +123,18 @@ function render(items: EmailItem[], url: string): Promise<RenderedEmail> {
         name: fact(i, 'account'),
         network: fact(i, 'network'),
         reason: fact(i, 'reason') || i.body,
+      })),
+    });
+  }
+  if (items.every((i) => i.type === 'signin_expiring')) {
+    return signInsExpiringEmail({
+      workspace,
+      url,
+      logins: items.map((i) => ({
+        name: fact(i, 'login'),
+        network: fact(i, 'network'),
+        expiresAt: fact(i, 'expiresAt'),
+        accounts: Number(fact(i, 'accounts')) || 1,
       })),
     });
   }

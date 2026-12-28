@@ -84,6 +84,7 @@ export function createPublishingServices(
     appUrl: config.appUrl,
     lookupMembership: createMembershipLookup(db),
     realtime: platform.realtime,
+    kv: platform.kv,
   });
   const shortLinks = createShortLinkService({
     db,

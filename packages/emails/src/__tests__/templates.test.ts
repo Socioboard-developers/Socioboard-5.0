@@ -8,6 +8,7 @@ import {
   opsAlertEmail,
   publishFailedEmail,
   resetPassword,
+  signInsExpiringEmail,
   verifyEmail,
   weeklyDigestEmail,
   type RenderedEmail,
@@ -145,6 +146,44 @@ describe('accounts need reconnecting', () => {
     });
     expect(two.subject).toBe('2 accounts need reconnecting in Acme');
     expect(two.text).toContain('Reconnect accounts');
+  });
+});
+
+describe('sign-ins expiring', () => {
+  it('names one sign-in with when it expires in UTC, or counts several', async () => {
+    const one = await signInsExpiringEmail({
+      workspace: 'Acme',
+      logins: [
+        {
+          name: 'Chethan',
+          network: 'LinkedIn',
+          expiresAt: '2027-01-04T10:00:00.000Z',
+          accounts: 2,
+        },
+      ],
+      url,
+    });
+    expect(one.subject).toBe('Your LinkedIn sign-in for Chethan expires soon');
+    expect(one.text).toContain('Chethan on LinkedIn');
+    expect(one.text).toContain('Expires 4 Jan 2027, 10:00 UTC');
+    expect(one.text).toContain('2 accounts stop posting');
+    expect(one.text).toContain('Reconnect the sign-in');
+    const two = await signInsExpiringEmail({
+      workspace: 'Acme',
+      logins: [
+        {
+          name: 'Chethan',
+          network: 'LinkedIn',
+          expiresAt: '2027-01-04T10:00:00.000Z',
+          accounts: 1,
+        },
+        { name: 'Priya', network: 'LinkedIn', expiresAt: '2027-01-09T08:30:00.000Z', accounts: 1 },
+      ],
+      url,
+    });
+    expect(two.subject).toBe('2 sign-ins expire soon in Acme');
+    expect(two.text).toContain('1 account stops posting');
+    expect(two.text).toContain('Reconnect sign-ins');
   });
 });
 

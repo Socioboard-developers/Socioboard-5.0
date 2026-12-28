@@ -44,6 +44,8 @@ export const DEFAULT_CHANNELS: Record<
   task_assigned: { inApp: true, email: true },
   task_completed: { inApp: true, email: false },
   task_due: { inApp: true, email: true },
+  // A sign-in about to expire (P3-B11): someone has to reconnect it in time, so by email too.
+  signin_expiring: { inApp: true, email: true },
 };
 
 /** One notification as its email needs it (no tokens or private data: it links to the app). */
