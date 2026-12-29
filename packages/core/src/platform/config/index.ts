@@ -203,6 +203,13 @@ const envSchema = z.object({
   ALERT_FAILED_PUBLISHES: z.coerce.number().int().positive().default(10),
   ALERT_QUEUE_WAITING: z.coerce.number().int().positive().default(1000),
   ALERT_QUEUE_LAG_MINUTES: z.coerce.number().int().positive().default(10),
+  /**
+   * Abuse limits (P4-B10, docs/backend/modules/publishing.md): deliveries one workspace may send
+   * across every network, in any hour and any 24 hours, so one workspace can't wear out our
+   * developer apps for everyone. 0: no such limit.
+   */
+  WORKSPACE_PUBLISHES_PER_HOUR: z.coerce.number().int().nonnegative().default(100),
+  WORKSPACE_PUBLISHES_PER_DAY: z.coerce.number().int().nonnegative().default(1000),
 
   STRIPE_SECRET_KEY: optional,
   AI_SERVICE_URL: optional,
@@ -263,6 +270,8 @@ export interface Config {
   telemetry: { endpoint: string | undefined; enabled: boolean };
   /** Built-in alerts: failed deliveries in 15 minutes, jobs waiting, minutes a queue may stall. */
   alerts: { failedPublishes: number; queueWaiting: number; queueLagMinutes: number };
+  /** Abuse limits: deliveries per workspace in any hour and any 24 hours; 0 means none. */
+  abuse: { publishesPerHour: number; publishesPerDay: number };
   auth: {
     secret: string;
     breachedPasswordCheck: boolean;
@@ -453,6 +462,10 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       failedPublishes: e.ALERT_FAILED_PUBLISHES,
       queueWaiting: e.ALERT_QUEUE_WAITING,
       queueLagMinutes: e.ALERT_QUEUE_LAG_MINUTES,
+    },
+    abuse: {
+      publishesPerHour: e.WORKSPACE_PUBLISHES_PER_HOUR,
+      publishesPerDay: e.WORKSPACE_PUBLISHES_PER_DAY,
     },
     auth: {
       secret: e.AUTH_SECRET,
