@@ -113,7 +113,13 @@
     "NETWORK_NOT_ENABLED": "This network isn’t set up on this server.",
     "NETWORK_ERROR": "The network didn’t answer as expected. Try again in a moment.",
     "tryAgain": "Try again",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "NOTHING_TO_CONNECT": "This login has no profile Socioboard can post to. Create one on the network, then connect again.",
+    "byNetwork": {
+      "youtube": {
+        "NOTHING_TO_CONNECT": "This Google account doesn’t have a YouTube channel yet. Create one on youtube.com, then connect again, or sign in with an account that has a channel."
+      }
+    }
   },
   "details": {
     "title": "Account details",

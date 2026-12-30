@@ -103,6 +103,8 @@ export const ConnectErrorCode = z.enum([
   'NETWORK_NOT_ENABLED',
   /** The network failed or answered something unexpected. */
   'NETWORK_ERROR',
+  /** Sign-in worked but the login has nothing to post to (e.g. no YouTube channel). */
+  'NOTHING_TO_CONNECT',
 ]);
 export type ConnectErrorCode = z.infer<typeof ConnectErrorCode>;
 

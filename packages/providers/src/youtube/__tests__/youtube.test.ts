@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ProviderError } from '../../errors';
+import { isNothingToConnect, ProviderError } from '../../errors';
 import { createHttpClient, type HttpClient, type HttpRequest, type HttpResponse } from '../../http';
 import { replayFetch, type RecordedCall } from '../../testing/replay';
 import type { PublishInput, PublishMedia, TokenSet } from '../../types';
@@ -150,6 +150,32 @@ describe('YouTube adapter', () => {
         username: '@testchannel',
         avatarUrl: 'https://yt.test/avatar.jpg',
       });
+    });
+
+    it('says the account has no channel when Google leaves items out', async () => {
+      const channelCall: RecordedCall = {
+        method: 'GET',
+        url: 'https://www.googleapis.com/youtube/v3/channels',
+        query: { part: 'snippet', mine: 'true' },
+        status: 200,
+        response: { kind: 'youtube#channelListResponse', pageInfo: { totalResults: 0 } },
+      };
+
+      const [customLogin] = createYouTubeAdapters({
+        youtube: { clientId: 'client', clientSecret: 'secret' },
+        fetch: replayFetch([channelCall, channelCall]).fetch,
+      }).logins;
+      if (!customLogin) throw new Error('customLogin missing');
+
+      const tokens: TokenSet = {
+        accessToken: 'valid-token',
+        refreshToken: 'refresh-token',
+        expiresAt: new Date(Date.now() + 3600_000),
+        scopes: [],
+      };
+
+      await expect(customLogin.getIdentity(tokens)).rejects.toSatisfy(isNothingToConnect);
+      await expect(customLogin.listAssets(tokens)).resolves.toEqual([]);
     });
   });
 

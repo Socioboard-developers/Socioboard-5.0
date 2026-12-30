@@ -105,7 +105,7 @@ function ConnectFailed({ provider, code }: { provider: LoginProvider; code: stri
       title={t('connectError.title', { provider: name })}
       description={
         <>
-          {connectErrorText(code)}
+          {connectErrorText(code, provider)}
           {error !== null && (
             <span className="mt-3 block">
               <FormError>{errorMessage(error)}</FormError>

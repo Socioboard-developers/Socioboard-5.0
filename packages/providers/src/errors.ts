@@ -43,6 +43,21 @@ export function isProviderError(err: unknown): err is ProviderError {
 }
 
 /**
+ * Sign-in worked, but the login has nothing Socioboard can post to (e.g. a Google account with no
+ * YouTube channel). Connecting stops with `NOTHING_TO_CONNECT` instead of a network failure.
+ */
+export class NothingToConnectError extends ProviderError {
+  constructor(message: string) {
+    super({ kind: 'auth', message });
+    this.name = 'NothingToConnectError';
+  }
+}
+
+export function isNothingToConnect(err: unknown): err is NothingToConnectError {
+  return err instanceof NothingToConnectError;
+}
+
+/**
  * The usual reading of an HTTP status when the network's body says nothing more specific:
  * 401 → auth, 429 → rate_limited, other 4xx → content, 5xx → retryable.
  */

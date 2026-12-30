@@ -18,6 +18,7 @@ import {
 } from '@socioboard/contracts';
 import type { Prisma } from '@socioboard/db';
 import {
+  isNothingToConnect,
   isProviderError,
   ProviderError,
   type AccountCredentials,
@@ -369,6 +370,7 @@ export function createSocialAccountService(deps: SocialAccountServiceDeps) {
       });
       identity = await login.getIdentity(tokens);
     } catch (err) {
+      if (isNothingToConnect(err)) return fail('NOTHING_TO_CONNECT');
       logger.warn({ err, provider }, 'OAuth code exchange failed');
       return fail('NETWORK_ERROR');
     }

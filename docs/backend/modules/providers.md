@@ -50,7 +50,7 @@ interface NetworkAdapter {
 
 The shared HTTP client keeps integers too large for a JS number (Instagram's 17-digit ids, which some endpoints send as JSON numbers) as exact strings.
 
-Errors thrown by adapters are always `ProviderError { kind: 'retryable' | 'auth' | 'content' | 'rate_limited', retryAfter?, networkCode, message, limitScope }`. `limitScope` says whose limit a `rate_limited` hit: `account` (default) or `app` (the whole OAuth app; Meta code 4), so the worker holds back the right posts.
+Errors thrown by adapters are always `ProviderError { kind: 'retryable' | 'auth' | 'content' | 'rate_limited', retryAfter?, networkCode, message, limitScope }`. `limitScope` says whose limit a `rate_limited` hit: `account` (default) or `app` (the whole OAuth app; Meta code 4), so the worker holds back the right posts. A login whose sign-in worked but that has nothing to post to (a Google account with no YouTube channel) throws `NothingToConnectError`, an `auth` `ProviderError` that connecting reports as `NOTHING_TO_CONNECT`.
 
 ## Layout
 ```

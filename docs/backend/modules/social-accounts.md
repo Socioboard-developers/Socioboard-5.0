@@ -57,7 +57,7 @@ A connection has one or more accounts, possibly of more than one network: a Face
 ## Callback rules
 - The `state` is deleted as it is read, so a callback works once. It must be for the same provider, within 10 minutes, from the **same signed-in person** who started it (the callback route sits behind the session middleware), who must still be a member allowed to `accounts:connect`. Anything else is `OAUTH_STATE_INVALID`.
 - An unknown or used `state` gives no workspace to return to: the browser goes to `<APP_URL>/?connectError=<code>`. Otherwise to `/w/:slug/accounts/connect/:provider?…` as above.
-- Every error becomes a readable code on that page (`ConnectErrorCode`): cancelled consent → `ACCESS_DENIED`; a login missing the adapter's `requiredScopes` (e.g. Facebook `pages_show_list`) → `MISSING_PERMISSIONS`; code exchange or identity failing → `NETWORK_ERROR`.
+- Every error becomes a readable code on that page (`ConnectErrorCode`): cancelled consent → `ACCESS_DENIED`; a login missing the adapter's `requiredScopes` (e.g. Facebook `pages_show_list`) → `MISSING_PERMISSIONS`; code exchange or identity failing → `NETWORK_ERROR`; a login with nothing to post to (the adapter throws `NothingToConnectError`, e.g. a Google account with no YouTube channel) → `NOTHING_TO_CONNECT`.
 - Expired `OAuthState` rows are cleared when the same person starts a new connect (no separate job).
 - The redirect is `303` with `Cache-Control: no-store` and `Referrer-Policy: no-referrer` (the URL held a one-time code).
 

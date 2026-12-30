@@ -1,4 +1,4 @@
-import { ProviderError } from '../errors';
+import { NothingToConnectError, ProviderError } from '../errors';
 import type { HttpClient } from '../http';
 import type { LoginAdapter, TokenSet } from '../types';
 import { youtubeError } from './errors';
@@ -88,11 +88,12 @@ export function createYouTubeLogin(config: YouTubeLoginConfig): LoginAdapter {
       headers: { authorization: `Bearer ${tokens.accessToken}` },
     });
 
-    if (!res.ok || !res.body.items) {
+    if (!res.ok) {
       throw youtubeError(res, 'reading channel information');
     }
 
-    return res.body.items;
+    // Google leaves `items` out when the account has no channel yet.
+    return res.body.items ?? [];
   }
 
   return {
@@ -157,10 +158,7 @@ export function createYouTubeLogin(config: YouTubeLoginConfig): LoginAdapter {
       const channels = await getChannels(tokens);
       const primary = channels[0];
       if (!primary) {
-        throw new ProviderError({
-          kind: 'auth',
-          message: 'No YouTube channels found for this Google account',
-        });
+        throw new NothingToConnectError('No YouTube channels found for this Google account');
       }
 
       const title = primary.snippet?.title.trim();

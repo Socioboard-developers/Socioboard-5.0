@@ -8,7 +8,7 @@ import {
   SocialAccountDetails,
   SocialConnection,
 } from '@socioboard/contracts';
-import { ProviderError } from '@socioboard/providers';
+import { NothingToConnectError, ProviderError } from '@socioboard/providers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -237,6 +237,10 @@ describe('the OAuth callback', () => {
     facebook.failNext.exchange = new ProviderError({ kind: 'retryable', message: 'Meta is down' });
     const down = await connect(owner, 'priya');
     expect(down.location.searchParams.get('error')).toBe('NETWORK_ERROR');
+
+    facebook.failNext.exchange = new NothingToConnectError('No channel on this login');
+    const empty = await connect(owner, 'priya');
+    expect(empty.location.searchParams.get('error')).toBe('NOTHING_TO_CONNECT');
   });
 
   it('the same login again says so; a different login is a second connection', async () => {
