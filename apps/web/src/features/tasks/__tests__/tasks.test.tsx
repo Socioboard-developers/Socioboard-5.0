@@ -139,6 +139,25 @@ describe('tasks page', () => {
     });
   });
 
+  it('opens New task from a link (Home’s Add a task), for whoever may create one', async () => {
+    mockServer(base('owner', { [`GET ${BASE}/tasks`]: [200, { items: [], nextCursor: null }] }));
+    const { history } = renderApp('/w/halden/tasks?new=true');
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Create task' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(history.location.search).toBe('');
+  });
+
+  it('ignores the New task link for someone who can’t create tasks', async () => {
+    mockServer(base('viewer', { [`GET ${BASE}/tasks`]: [200, { items: [], nextCursor: null }] }));
+    renderApp('/w/halden/tasks?new=true');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('a viewer given a task can change only its status', async () => {
     const calls = mockServer(
       base('viewer', {

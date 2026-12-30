@@ -21,7 +21,7 @@ function readHidden(workspaceId: string): boolean {
 }
 
 /**
- * The calendar's getting-started card (docs/frontend/areas/auth-onboarding.md): onboarding steps
+ * Home's getting-started card (docs/frontend/areas/auth-onboarding.md): onboarding steps
  * skipped at first, to pick up later. Shown to people who set the workspace up (they can connect
  * accounts) until every step is done or they hide it (remembered in this browser).
  */

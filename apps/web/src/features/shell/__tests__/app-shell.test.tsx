@@ -43,14 +43,14 @@ describe('start page', () => {
     });
   });
 
-  it('opens the active workspace on its calendar, or setup when there is none', async () => {
+  it('opens the active workspace on its Home, or setup when there is none', async () => {
     mockServer({
       'GET /api/v1/auth/options': [200, options],
       'GET /api/v1/me': [200, meWith({ ...both, activeWorkspaceId: roastery.workspace.id })],
     });
     const { history } = renderApp('/');
     await waitFor(() => {
-      expect(history.location.pathname).toBe('/w/roastery/calendar');
+      expect(history.location.pathname).toBe('/w/roastery/home');
     });
   });
 });
@@ -62,12 +62,14 @@ describe('app shell', () => {
       'GET /api/v1/me': [200, meWith(both)],
     });
     renderApp('/w/halden');
-    expect(await screen.findByRole('heading', { name: 'Calendar' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ }),
+    ).toBeInTheDocument();
     const sidebar = await findSidebar();
     expect(
       within(sidebar).getByRole('button', { name: 'Switch workspace: Halden Coffee' }),
     ).toBeInTheDocument();
-    expect(within(sidebar).getByRole('link', { name: 'Calendar' })).toHaveAttribute(
+    expect(within(sidebar).getByRole('link', { name: 'Home' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -106,7 +108,7 @@ describe('app shell', () => {
     );
     await user.click(screen.getByRole('menuitemradio', { name: /Roastery Social/ }));
     await waitFor(() => {
-      expect(history.location.pathname).toBe('/w/roastery/calendar');
+      expect(history.location.pathname).toBe('/w/roastery/home');
     });
   });
 

@@ -10,7 +10,8 @@
     "needsFixing": "{{count}} need fixing",
     "approvals": "Approvals",
     "tasks": "Tasks",
-    "waitingReview": "{{count}} waiting for review"
+    "waitingReview": "{{count}} waiting for review",
+    "home": "Home"
   },
   "switcher": {
     "label": "Switch workspace",

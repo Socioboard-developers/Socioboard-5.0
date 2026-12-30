@@ -2,3 +2,4 @@
 export { QueuePage, type QueueSearch } from './components/queue-page';
 export { CalendarPage } from './components/calendar-page';
 export { calendarDate, type CalendarSearch } from './model';
+export { calendarQuery } from './api';

@@ -44,7 +44,7 @@ As of 2026-09-23 · See also: [Stages](stages/README.md), [Backend](backend/READ
 | auth | [auth](backend/modules/auth.md) | 0 · P0-B2, P0-B4 · 6.1 · P6-B8 (SSO) |
 | workspaces | [workspaces](backend/modules/workspaces.md) | 0 · P0-B5 · 4 · P4-B4 (account access) |
 | media | [media](backend/modules/media.md) | 0 · P0-B6 · 1 · P1-B8, P1-B10 |
-| audit | [audit](backend/modules/audit.md) | 0 · P0-B7 · 5 · P5-F3 (view) |
+| audit | [audit](backend/modules/audit.md) | 0 · P0-B7 · 4 · P4-F8 (activity log API) · 5 · P5-F3 (view) |
 | social-accounts | [social-accounts](backend/modules/social-accounts.md) | 1 · P1-B5 · 2 · P2-B7 · 3 · P3-F3 (groups), P3-B11 (expiry reminders) · 4 · P4-B4 (account access) |
 | posts | [posts](backend/modules/posts.md) | 1 · P1-B6, P1-B11 · 3 · P3-B9 (overrides) · 4 · P4-B4 (account access) |
 | publishing | [publishing](backend/modules/publishing.md) | 1 · P1-B7 · 2 · P2-B5, P2-B6 · 4 · P4-B9 (AI labels) |

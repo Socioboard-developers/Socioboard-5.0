@@ -16,7 +16,7 @@ Area doc: [auth-onboarding](../frontend/areas/auth-onboarding.md) · Checks for 
 - [ ] **AUTH-10** `/login` with the right email and password → your workspace's calendar (the last one you used, if several).
 - [ ] **AUTH-11** Wrong password → "wrong email or password" (it never says which one was wrong).
 - [ ] **AUTH-12** "Email me a sign-in link instead" → the email arrives; its link signs you in. Asking for an address with no account shows the same message (nothing is revealed).
-- [ ] **AUTH-13** Opening a page while signed out (e.g. `/w/<slug>/posts`) → sign in → you land on that page, not the calendar.
+- [ ] **AUTH-13** Opening a page while signed out (e.g. `/w/<slug>/posts`) → sign in → you land on that page, not Home.
 - [ ] **AUTH-14** A link like `/login?redirect=https://example.com` → after sign-in you stay in the app (other sites are never followed).
 - [ ] **AUTH-15** Already signed in and opening `/login` or `/signup` → you go straight to the app.
 - [ ] **AUTH-16** Sign in with Google or Microsoft (only if those buttons show) → signed in; cancelling on Google's page brings you back with a readable message.
@@ -43,7 +43,7 @@ Area doc: [auth-onboarding](../frontend/areas/auth-onboarding.md) · Checks for 
 - [ ] **AUTH-51** Time zone list: search by city ("Kolkata"), country ("India"), or long name ("India Standard Time"); each shows its current offset; the list scrolls with the mouse wheel.
 - [ ] **AUTH-52** Step 2 "Connect your first account" → connect a Facebook Page (real network) → you come back to step 3, not to the Accounts page.
 - [ ] **AUTH-53** Step 3 "Write your first post" → opens the composer; with no account connected, the post can only be saved as a draft.
-- [ ] **AUTH-54** "Skip for now" on steps 2 and 3 → you reach the calendar, which shows a **Get started** card listing the steps and what's done.
+- [ ] **AUTH-54** "Skip for now" on steps 2 and 3 → you reach Home, which shows a **Get started** card listing the steps and what's done.
 - [ ] **AUTH-55** Get started card: each open step links to where it's done; it disappears once everything is done; hiding it keeps it hidden after a reload.
 - [ ] **AUTH-56** As a member without permission to connect accounts or write posts → the steps tell you who does them and let you carry on.
 - [ ] **AUTH-57** Someone who already has a workspace can create another from `/onboarding` and has a link back to the one they were in.

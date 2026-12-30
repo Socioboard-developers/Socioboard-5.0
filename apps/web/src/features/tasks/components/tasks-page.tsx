@@ -18,6 +18,8 @@ export interface TasksSearch {
   show?: 'done' | undefined;
   /** A task to open (a notification's link). */
   task?: string | undefined;
+  /** Open New task (Home's Add a task). */
+  new?: true | undefined;
 }
 
 /**
@@ -46,11 +48,13 @@ export function TasksPage({
   const tasks = result.data?.pages.flatMap((p) => p.items) ?? [];
   // A notification's task opens once it's in the list.
   const linked = search.task ? tasks.find((x) => x.id === search.task) : undefined;
-  const open: TaskDialogState = dialog ?? (linked ? { mode: 'edit', task: linked } : null);
+  const adding = search.new && can('tasks:manage');
+  const open: TaskDialogState =
+    dialog ?? (linked ? { mode: 'edit', task: linked } : adding ? { mode: 'new' } : null);
 
   const close = () => {
     setDialog(null);
-    if (search.task) onSearchChange({ task: undefined });
+    if (search.task || search.new) onSearchChange({ task: undefined, new: undefined });
   };
 
   let body;

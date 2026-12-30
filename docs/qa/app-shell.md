@@ -3,14 +3,14 @@
 Area doc: [app-shell](../frontend/areas/app-shell.md) · Checks for every screen: [README](README.md#every-screen)
 
 ## Sidebar and pages
-- [ ] **SHELL-01** Sidebar: New post, Search, the bell, Calendar, Queue, Posts, Approvals (with the count of posts waiting, for people who approve), Tasks, Media, Accounts, Settings; the current page is highlighted. As viewer: no Approvals.
+- [ ] **SHELL-01** Sidebar: New post, Search, the bell, Home, Calendar, Queue, Posts, Approvals (with the count of posts waiting, for people who approve), Tasks, Media, Accounts, Settings; the current page is highlighted. As viewer: no Approvals.
 - [ ] **SHELL-02** Collapse the sidebar (button at the bottom) → icons only; hovering an icon names it; the choice is kept after a reload.
 - [ ] **SHELL-03** Posts shows a red count when posts failed (up to "50+"); a dot when the sidebar is collapsed.
 - [ ] **SHELL-04** As viewer: no New post; Settings opens Members (read-only); no admin controls anywhere.
-- [ ] **SHELL-05** `/` (the bare address) → your workspace's calendar; signed out → sign in.
+- [ ] **SHELL-05** `/` (the bare address) → your workspace's Home; signed out → sign in.
 
 ## Workspace switcher
-- [ ] **SHELL-10** With two workspaces: the switcher lists both; picking one opens its calendar; after signing out and in, you land in the last one used.
+- [ ] **SHELL-10** With two workspaces: the switcher lists both; picking one opens its Home; after signing out and in, you land in the last one used.
 - [ ] **SHELL-11** "Create workspace" from the switcher → onboarding step 1.
 - [ ] **SHELL-12** Opening a workspace address you're not a member of → "Workspace not found" with links to yours (the same whether it exists or not).
 

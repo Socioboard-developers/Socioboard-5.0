@@ -149,8 +149,11 @@ describe('what each event changes', () => {
     const calendar = ['workspaces', WID, 'calendar', { from: 'a', to: 'b' }];
     const slots = ['workspaces', WID, 'accounts', 'acc', 'queue-slots'];
     const accounts = ['workspaces', WID, 'accounts', 'list'];
+    const activity = ['workspaces', WID, 'audit', 'recent'];
     const other = ['workspaces', 'another', 'calendar', {}];
-    for (const key of [lists, calendar, slots, accounts, other]) client.setQueryData(key, {});
+    for (const key of [lists, calendar, slots, accounts, activity, other]) {
+      client.setQueryData(key, {});
+    }
     liveHandlers(client)['post.status_changed']?.({
       workspaceId: WID,
       postId: POST_ID,
@@ -172,7 +175,9 @@ describe('what each event changes', () => {
       attempts: 1,
     });
     const stale = (key: unknown[]) => client.getQueryState(key)?.isInvalidated;
-    expect([detail, lists, calendar, slots].map((k) => stale([...k]))).toEqual([
+    // Home's recent activity too: the change is in the workspace's log.
+    expect([detail, lists, calendar, slots, activity].map((k) => stale([...k]))).toEqual([
+      true,
       true,
       true,
       true,
@@ -182,22 +187,21 @@ describe('what each event changes', () => {
     expect([accounts, other].map(stale)).toEqual([false, false]);
   });
 
-  it('an account’s new status refreshes that workspace’s accounts and posts', () => {
+  it('an account’s new status refreshes that workspace’s accounts, posts and activity', () => {
     const client = new QueryClient();
     const accounts = ['workspaces', WID, 'accounts', 'list'];
     const posts = ['workspaces', WID, 'posts', 'list', 'all', null];
+    const activity = ['workspaces', WID, 'audit', 'recent'];
     const other = ['workspaces', 'another', 'accounts', 'list'];
-    for (const key of [accounts, posts, other]) client.setQueryData(key, {});
+    for (const key of [accounts, posts, activity, other]) client.setQueryData(key, {});
     liveHandlers(client)['account.status_changed']?.({
       workspaceId: WID,
       accountId: '01a0d816-827a-74d6-a46e-409c7db31001',
       status: 'reauth_required',
     });
-    expect([accounts, posts, other].map((k) => client.getQueryState(k)?.isInvalidated)).toEqual([
-      true,
-      true,
-      false,
-    ]);
+    expect(
+      [accounts, posts, activity, other].map((k) => client.getQueryState(k)?.isInvalidated),
+    ).toEqual([true, true, true, false]);
   });
 });
 

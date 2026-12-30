@@ -148,7 +148,7 @@ describe('settings: general', () => {
     await u.type(within(dialog).getByLabelText('Type Halden Coffee to confirm'), 'Halden Coffee');
     await u.click(confirm);
     await waitFor(() => {
-      expect(history.location.pathname).toBe('/w/roastery/calendar');
+      expect(history.location.pathname).toBe('/w/roastery/home');
     });
     expect(calls.find((c) => c.key === `DELETE /api/v1/workspaces/${WID}`)?.body).toEqual({
       confirmName: 'Halden Coffee',

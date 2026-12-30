@@ -12,7 +12,12 @@ import {
   createQueueCounts,
   registerAdminRoutes,
 } from './modules/admin';
-import { createAuditLog, registerAuditListeners } from './modules/audit';
+import {
+  createAuditLog,
+  createAuditViewService,
+  registerAuditListeners,
+  registerAuditRoutes,
+} from './modules/audit';
 import {
   createAuthModule,
   createMeService,
@@ -221,6 +226,7 @@ export function createApiApp(platform: Platform, options: ApiAppOptions = {}): A
     }),
   );
   registerNotificationRoutes(api, notifications);
+  registerAuditRoutes(api, createAuditViewService(platform));
   registerClientErrorRoutes(api, logger);
   registerAdminRoutes(
     api,

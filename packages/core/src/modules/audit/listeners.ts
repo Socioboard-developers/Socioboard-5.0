@@ -2,6 +2,7 @@ import type { EventBus, Logger } from '../../platform';
 import type { AuthEvents } from '../auth';
 import type { MediaEvents } from '../media';
 import type { PostEvents } from '../posts';
+import type { PublishingEvents } from '../publishing';
 import type { SchedulingEvents } from '../scheduling';
 import type { ShortenerEvents } from '../shortlinks';
 import type { SocialAccountEvents } from '../social-accounts';
@@ -16,7 +17,8 @@ type AllEvents = AuthEvents &
   PostEvents &
   SchedulingEvents &
   TaskEvents &
-  ShortenerEvents;
+  ShortenerEvents &
+  PublishingEvents;
 /** The real event names, without the `Record<string, unknown>` index signature the maps extend. */
 type EventName = keyof { [K in keyof AllEvents as string extends K ? never : K]: true };
 type Mapping = {
@@ -298,6 +300,19 @@ export const AUDITED: Mapping = {
     actor: { userId: null, type: 'system' },
     entity: { type: 'social_account', id: p.accountId },
     diff: { connectionId: p.connectionId, reason: p.reason },
+  }),
+  // What went out (the worker): the workspace's activity shows it beside who scheduled it.
+  'target.published': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: { userId: null, type: 'system' },
+    entity: { type: 'post_target', id: p.targetId },
+    diff: { postId: p.postId, network: p.network },
+  }),
+  'target.failed': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: { userId: null, type: 'system' },
+    entity: { type: 'post_target', id: p.targetId },
+    diff: { postId: p.postId, network: p.network, errorKind: p.errorKind },
   }),
 };
 
