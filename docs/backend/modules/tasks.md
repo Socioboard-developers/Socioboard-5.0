@@ -42,4 +42,4 @@ Simple work assignments inside a workspace, usually tied to a post ("write copy 
 - The assignee must be a workspace member, and for a task about a post, able to see it.
 - Due-date reminder 24 hours before `dueAt` (via `notifications`), once per due date.
 - Emits `task.created`, `task.updated`, `task.deleted`, `task.assigned` (on create or a new assignee), `task.completed`, `task.due`.
-- Notifications ([notifications](notifications.md)): `task_assigned` to the assignee (email too), `task_completed` to its creator when someone else finishes it (in the app), `task_due` to the assignee (email too); only if they're still a member and can see the post. Their English text (the email's) leaves the task's title out; the app shows it.
+- Notifications ([notifications](notifications.md)): `task_assigned` to the assignee (email too), `task_completed` to its creator when someone else finishes it (in the app), `task_due` to the assignee (email too); only if they're still a member and can see the post. Their English text leaves the task's title out; the app shows it. A task given to you has its own email (P4-B11): who gave it and whether it has a due date, never the title.

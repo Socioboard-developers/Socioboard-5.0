@@ -10,5 +10,6 @@ export * from './x';
 export * from './linkedin';
 export * from './tumblr';
 export * from './pinterest';
+export * from './utilities';
 export * from './youtube';
 export type * from './types';

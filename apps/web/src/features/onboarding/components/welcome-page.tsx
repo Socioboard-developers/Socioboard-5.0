@@ -24,7 +24,7 @@ export type WelcomeStep = 'connect' | 'post';
 /**
  * `/w/:slug/welcome`: onboarding steps 2 and 3 (docs/frontend/areas/auth-onboarding.md), right
  * after the workspace is created (step 1). Step 2 connects a first social account; connecting
- * comes back to step 3, writing a first post. Both can be skipped; the calendar's getting-started
+ * comes back to step 3, writing a first post. Both can be skipped; Home's getting-started
  * card picks them up later.
  */
 export function WelcomePage({ step }: { step: WelcomeStep }) {
@@ -246,8 +246,8 @@ function PostStep() {
   const accounts = useQuery(accountsQuery(workspace.id));
   const canWrite = can('posts:create');
   const hasAccounts = (accounts.data ?? []).some((a) => a.status !== 'disconnected');
-  const calendar = (
-    <Link to="/w/$slug/calendar" params={{ slug: workspace.slug }}>
+  const home = (
+    <Link to="/w/$slug/home" params={{ slug: workspace.slug }}>
       {canWrite ? t('welcome.skip') : t('welcome.finish')}
     </Link>
   );
@@ -276,7 +276,7 @@ function PostStep() {
           </Button>
         )}
         <Button asChild variant={canWrite ? 'ghost' : 'primary'} size="lg">
-          {calendar}
+          {home}
         </Button>
       </div>
     </StepBody>

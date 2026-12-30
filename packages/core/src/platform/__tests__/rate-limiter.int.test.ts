@@ -93,4 +93,22 @@ describe('rate limiter', () => {
   it('nothing to limit: always taken', async () => {
     expect(await limiter.take([], 'a')).toBe(0);
   });
+
+  it('peek answers like take without taking, and sees pauses', async () => {
+    const k = key();
+    const b = [{ key: k, windows: [perMinute(1)] }];
+    expect(await limiter.peek(b, 'a')).toBe(0);
+    expect(await limiter.peek(b, 'a')).toBe(0);
+    // Peeking took nothing: the one slot is still there.
+    expect(await limiter.take(b, 'a')).toBe(0);
+    expect(await limiter.peek(b, 'b')).toBe(60 * SECOND);
+    // A use already taken isn't held back by itself.
+    expect(await limiter.peek(b, 'a')).toBe(0);
+    now += 60 * SECOND;
+    expect(await limiter.peek(b, 'b')).toBe(0);
+    await limiter.pause(k, 5 * SECOND);
+    // Real Valkey time runs the pause.
+    expect(await limiter.peek(b, 'b')).toBeGreaterThan(0);
+    await limiter.resume(k);
+  });
 });

@@ -17,6 +17,8 @@ import {
   publishBackoff,
   PublishDeferred,
   publishJobId,
+  workspacePublishLimits,
+  workspaceRateKey,
   LOST_TRACK_MESSAGE,
   publishTarget,
   type PublishDeps,
@@ -643,6 +645,75 @@ describe('rate limits', () => {
       expect(await deferredBy(run(id))).toBeGreaterThan(25_000);
     }
     expect(played.published).toHaveLength(1);
+  });
+
+  // Abuse limits (P4-B10): every delivery of a workspace, across its accounts and networks. Each
+  // test uses its own window size, so the windows (one log per size) don't share uses.
+  const limitedTo = (max: number): PublishDeps => ({
+    ...deps,
+    workspaceLimits: [{ max, perSec: 3600 }],
+  });
+
+  it('a workspace at its posting limit waits for room, on every account, without a try', async () => {
+    const limited = limitedTo(2);
+    const runLimited = (targetId: string) =>
+      publishTarget(limited, { workspaceId: ws, targetId }, { isLast: false });
+    // Two deliveries on two networks use up the workspace's hour.
+    for (const accountId of [acc.fb, acc.ig]) {
+      const id = await queued(accountId);
+      await runLimited(id);
+      expect((await target(id)).status).toBe('published');
+    }
+    // The third waits, whichever account it's for, and the network isn't asked.
+    for (const accountId of [acc.fb, acc.ig]) {
+      const id = await queued(accountId);
+      const wait = await deferredBy(runLimited(id));
+      expect(wait).toBeGreaterThan(3500 * 1000);
+      expect(await target(id)).toMatchObject({ status: 'publishing', attempts: 0 });
+    }
+    expect(played.published).toHaveLength(2);
+    // Without the limit (another workspace's bucket, or the limit off) it goes out.
+    const free = await queued(acc.fb);
+    await run(free);
+    expect((await target(free)).status).toBe('published');
+  });
+
+  it('a scheduled post the workspace limit would hold over an hour fails, saying so', async () => {
+    const limited = limitedTo(1);
+    await t.platform.rateLimiter.take(
+      [{ key: workspaceRateKey(ws), windows: [{ max: 1, perSec: 3600 }] }],
+      'earlier',
+    );
+    const id = await queued(acc.fb);
+    await t.db.client.postTarget.update({
+      where: { id },
+      data: { status: 'scheduled', scheduledAt: new Date(Date.now() - 60_000), scheduleVersion: 1 },
+    });
+    await publishTarget(
+      limited,
+      { workspaceId: ws, targetId: id, scheduleVersion: 1 },
+      { isLast: false },
+    );
+    expect(await target(id)).toMatchObject({
+      status: 'failed',
+      lastError: {
+        kind: 'rate_limited',
+        message:
+          'This workspace can send 1 an hour across all its accounts, and this post would have gone out over an hour late. Pick a new time.',
+      },
+    });
+    expect(played.published).toHaveLength(0);
+  });
+
+  it('the config’s limits: an hour and a day, 0 leaving one out', () => {
+    expect(workspacePublishLimits({ publishesPerHour: 100, publishesPerDay: 1000 })).toEqual([
+      { max: 100, perSec: 3600 },
+      { max: 1000, perSec: 86_400 },
+    ]);
+    expect(workspacePublishLimits({ publishesPerHour: 0, publishesPerDay: 500 })).toEqual([
+      { max: 500, perSec: 86_400 },
+    ]);
+    expect(workspacePublishLimits({ publishesPerHour: 0, publishesPerDay: 0 })).toEqual([]);
   });
 
   it('the worker waits out a pause and keeps every try', async () => {

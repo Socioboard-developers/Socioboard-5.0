@@ -154,7 +154,8 @@
   "tabs": {
     "label": "Accounts views",
     "accounts": "Accounts",
-    "groups": "Groups"
+    "groups": "Groups",
+    "shortener": "Link shortener"
   },
   "groups": {
     "title": "Account groups",
@@ -194,6 +195,45 @@
       "save": "Save changes",
       "created": "Created “{{name}}”",
       "updated": "Saved “{{name}}”"
+    }
+  },
+  "shortener": {
+    "intro": "Connect your workspace’s Bitly account to shorten links in posts. Shorten them as you write, or have every link shortened when a post goes out.",
+    "loadError": "The link shortener didn’t load.",
+    "providers": {
+      "bitly": "Bitly"
+    },
+    "connect": "Connect Bitly",
+    "reconnect": "Reconnect",
+    "empty": {
+      "title": "No link shortener yet",
+      "body": "Connect a Bitly account. Short links are made with it, on its own domain if it has one."
+    },
+    "unavailable": {
+      "title": "Link shortening isn’t set up",
+      "body": "Whoever runs this server adds Bitly’s app keys first. Then you can connect a Bitly account here."
+    },
+    "domain": "Short links on {{domain}}",
+    "auto": {
+      "label": "Shorten links when posts go out",
+      "hint": "Every link in a post’s text and first comment is shortened as it’s published, each network getting its own. If Bitly fails, the post goes out with the original link.",
+      "on": "Links will be shortened when posts go out.",
+      "off": "Links will go out as written."
+    },
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {{name}}?",
+    "disconnectBody": "Links aren’t shortened from now on. Short links already in posts keep working.",
+    "disconnected": "{{name}} disconnected.",
+    "result": {
+      "connected": "Connected {{name}}. You can shorten links in the composer now.",
+      "reconnected": "Reconnected {{name}}."
+    },
+    "error": {
+      "title": "Bitly didn’t connect",
+      "ACCESS_DENIED": "The sign-in was cancelled, so nothing was connected.",
+      "OAUTH_STATE_INVALID": "That sign-in link expired or was already used. Start again from here.",
+      "NETWORK_NOT_ENABLED": "Link shortening isn’t set up on this server.",
+      "NETWORK_ERROR": "Bitly didn’t answer as expected. Try again in a moment."
     }
   }
 }

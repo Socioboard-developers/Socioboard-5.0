@@ -34,7 +34,6 @@ import { useCan } from '../../../lib/permissions';
 import { useWorkspaceTime } from '../../../lib/use-workspace-time';
 import { useWorkspace } from '../../../lib/workspace';
 import { accountsQuery, queueSlotsQuery } from '../../accounts';
-import { GettingStarted } from '../../onboarding';
 import { labelsQuery } from '../../posts';
 import { calendarQuery } from '../api';
 import {
@@ -437,7 +436,6 @@ export function CalendarPage({
         }
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 sm:px-5">
-        <GettingStarted />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <Tooltip content={<Hint label={t('previous')} keys={t('shortcuts.previous')} />}>

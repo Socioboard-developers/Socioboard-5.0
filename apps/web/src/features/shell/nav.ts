@@ -3,6 +3,7 @@ import {
   AtSign,
   CalendarDays,
   ClipboardCheck,
+  House,
   Images,
   LayoutList,
   ListChecks,
@@ -18,6 +19,13 @@ import {
  * member (Settings: anyone can see the members list).
  */
 export const NAV_ITEMS = [
+  {
+    id: 'home',
+    to: '/w/$slug/home',
+    icon: House,
+    label: 'nav.home',
+    keywords: 'start dashboard today overview attention activity',
+  },
   {
     id: 'calendar',
     to: '/w/$slug/calendar',

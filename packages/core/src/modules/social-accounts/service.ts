@@ -41,6 +41,7 @@ import {
   type Crypto,
   type Db,
   type EventBus,
+  type Kv,
   type Logger,
   type MemberContext,
   type MembershipLookup,
@@ -60,6 +61,8 @@ export interface SocialAccountServiceDeps {
   lookupMembership: MembershipLookup;
   /** Live updates: `account.status_changed` to the workspace's room. */
   realtime: Realtime;
+  /** Remembers which sign-in expiry reminders went out, so each goes once (P3-B11). */
+  kv: Pick<Kv, 'incr'>;
 }
 
 /** `token-refresh`: tokens expiring within this long are renewed (social-accounts.md, Jobs). */
@@ -74,6 +77,14 @@ export const HEALTH_CHECK_EVERY_HOURS = 20;
 /** Logins handled per run of either job; the rest wait for the next run. */
 const JOB_BATCH = 500;
 const HOUR = 3_600_000;
+/**
+ * Sign-ins that can't be renewed are reminded about this long before they expire, then a day
+ * before (P3-B11). A login first seen with less than a day left gets only the second.
+ */
+const EXPIRY_REMINDER_AHEAD_HOURS = 7 * 24;
+const EXPIRY_LAST_REMINDER_HOURS = 24;
+/** A sent reminder is remembered past the week it covers. */
+const EXPIRY_REMINDER_TTL_SEC = 8 * 24 * 3600;
 
 /** How reasons name each login's network. */
 const PROVIDER_NAMES: Record<LoginProvider, string> = {
@@ -579,6 +590,66 @@ export function createSocialAccountService(deps: SocialAccountServiceDeps) {
     if (report.refreshed || report.assetsRefreshed || report.reauth || report.failed) {
       logger.info(report, 'token-refresh finished');
     }
+    return report;
+  }
+
+  /**
+   * `token-refresh` also reminds (P3-B11): a sign-in the network won't let us renew (LinkedIn's
+   * 60 days) is announced a week before it expires and again a day before, while reconnecting can
+   * still keep its accounts posting. Only logins with accounts that stop when it expires: a
+   * Facebook Page posting with its own token is unaffected, so its login says nothing. Each
+   * reminder is claimed in Valkey per login, expiry and stage before it's announced, so two runs
+   * never send one twice; reconnecting gives a new expiry, and the reminders start over.
+   */
+  async function remindExpiringSignIns({ workspaceId }: { workspaceId?: string } = {}) {
+    const now = clock.now();
+    const report = { reminded: 0 };
+    // Renewable logins are renewed instead (above), and one switched off here can't be
+    // reconnected; leaving both out keeps a batch of them from crowding the rest out.
+    const providers = LoginProvider.options.filter(
+      (p) => registry.hasLogin(p) && !registry.login(p).refresh,
+    );
+    if (providers.length === 0) return report;
+    const due = await db.client.socialConnection.findMany({
+      where: {
+        ...usableConnections(workspaceId),
+        provider: { in: providers },
+        tokenExpiresAt: {
+          gt: now,
+          lte: new Date(now.getTime() + EXPIRY_REMINDER_AHEAD_HOURS * HOUR),
+        },
+      },
+      orderBy: [{ tokenExpiresAt: 'asc' }, { id: 'asc' }],
+      take: JOB_BATCH,
+    });
+    for (const c of due) {
+      if (!c.tokenExpiresAt) continue;
+      const expiresAt = c.tokenExpiresAt;
+      const stopping = await scoped(c.workspaceId).socialAccount.findMany({
+        where: {
+          connectionId: c.id,
+          status: { in: ['active', 'paused'] },
+          OR: [{ assetTokenEnc: null }, { assetTokenExpiresAt: { lte: expiresAt } }],
+        },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+      if (stopping.length === 0) continue;
+      const left = expiresAt.getTime() - now.getTime();
+      const stage = left <= EXPIRY_LAST_REMINDER_HOURS * HOUR ? 'day' : 'week';
+      const key = `signin-expiry:${c.id}:${String(expiresAt.getTime())}:${stage}`;
+      if ((await deps.kv.incr(key, EXPIRY_REMINDER_TTL_SEC)) !== 1) continue;
+      await events.emit('connection.expiring', {
+        workspaceId: c.workspaceId,
+        connectionId: c.id,
+        provider: c.provider,
+        expiresAt: expiresAt.toISOString(),
+        stage,
+        accountIds: stopping.map((a) => a.id),
+      });
+      report.reminded++;
+    }
+    if (report.reminded) logger.info(report, 'sign-in expiry reminders sent');
     return report;
   }
 
@@ -1117,6 +1188,7 @@ export function createSocialAccountService(deps: SocialAccountServiceDeps) {
     getCredentials,
     markReauthRequired,
     refreshExpiringTokens,
+    remindExpiringSignIns,
     checkHealth,
   };
 }

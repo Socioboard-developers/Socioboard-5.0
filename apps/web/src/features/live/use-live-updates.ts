@@ -44,8 +44,10 @@ function postChanged(client: QueryClient, p: ServerEventPayload<'post.status_cha
   void client.invalidateQueries({ queryKey: detail });
   void client.invalidateQueries({ queryKey: postKeys.lists(p.workspaceId) });
   void client.invalidateQueries({ queryKey: workspaceKey(p.workspaceId, 'calendar') });
-  // Review steps change a post's status too: the review queue and its count follow.
+  // Review steps change a post's status too: the review queue and its count follow. Home's
+  // recent activity reads the log those changes are in.
   void client.invalidateQueries({ queryKey: workspaceKey(p.workspaceId, 'reviews') });
+  void client.invalidateQueries({ queryKey: workspaceKey(p.workspaceId, 'audit') });
   void client.invalidateQueries({
     queryKey: workspaceKey(p.workspaceId, 'accounts'),
     predicate: (q) => q.queryKey.at(-1) === 'queue-slots',
@@ -89,6 +91,7 @@ export function liveHandlers(client: QueryClient): RealtimeHandlers {
       // Accounts (list, details, posting times) and what shows an account's state on a post.
       void client.invalidateQueries({ queryKey: workspaceKey(workspaceId, 'accounts') });
       void client.invalidateQueries({ queryKey: workspaceKey(workspaceId, 'posts') });
+      void client.invalidateQueries({ queryKey: workspaceKey(workspaceId, 'audit') });
     },
     // Back after a drop: anything may have changed meanwhile.
     resync: () => {

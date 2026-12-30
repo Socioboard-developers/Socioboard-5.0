@@ -33,6 +33,7 @@ Area doc: [posts](../frontend/areas/posts.md) · Checks for every screen: [READM
   - **Edit post** (content problems, while the post can still change).
 - [ ] **POST-31** Retry → a new attempt in the history; success turns the card green.
 - [ ] **POST-32** The sidebar's Posts count goes down when failures are fixed.
+- [ ] **POST-33** Workspace posting limit (set `WORKSPACE_PUBLISHES_PER_HOUR=2` locally, restart the worker): publish now to 3 accounts → two go out, the third stays **Publishing** without an attempt and goes out when the hour frees a slot. A post scheduled for a minute ago that the limit would hold over an hour fails instead: "This workspace can send 2 an hour across all its accounts, and this post would have gone out over an hour late. Pick a new time.", with **Retry** offered.
 
 ## Actions
 - [ ] **POST-40** **Edit** (author, or editor and above) → the composer; not offered once anything has gone out.

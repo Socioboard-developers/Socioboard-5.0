@@ -6,7 +6,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const src = new URL('../', import.meta.url);
-const NOT_PROVIDERS = new Set(['__tests__', '__fixtures__', 'testing']);
+// utilities: link shorteners, not social networks (no publish contract to hold them to).
+const NOT_PROVIDERS = new Set(['__tests__', '__fixtures__', 'testing', 'utilities']);
 
 const providers = readdirSync(src, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !NOT_PROVIDERS.has(d.name))

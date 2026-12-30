@@ -12,15 +12,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp } from '../../../testing';
 import type { MailMessage } from '../../../platform';
+import type { PostEvents } from '../../posts';
 import type { PublishingEvents } from '../../publishing';
 import type { SocialAccountEvents } from '../../social-accounts';
+import type { TaskEvents } from '../../tasks';
 import { createNotifications, EMAIL_WINDOW_MS, sendNotificationEmail } from '../index';
 
 const t = createTestApp();
 const notifications = createNotifications(t.platform);
 const emailQueue = t.platform.queues.get(notifications.emailQueue);
 type Browser = Awaited<ReturnType<typeof t.signUp>>;
-type Events = PublishingEvents & SocialAccountEvents;
+type Events = PublishingEvents & SocialAccountEvents & PostEvents & TaskEvents;
 const emit = <E extends keyof Events & string>(name: E, payload: Events[E]) =>
   t.platform.events.emit(name, payload);
 const code = (res: { body: unknown }) => ErrorEnvelope.safeParse(res.body).data?.error.code;
@@ -33,6 +35,7 @@ let ws = '';
 let slug = '';
 let editorMemberId = '';
 let accountId = '';
+let loginId = '';
 const base = () => `/api/v1/workspaces/${ws}`;
 
 /** Live updates sent through the platform's emitter, as [room, event]. */
@@ -73,6 +76,7 @@ beforeAll(async () => {
       accessTokenEnc: t.platform.crypto.encrypt('token'),
     },
   });
+  loginId = login.id;
   accountId = (
     await t.db.client.socialAccount.create({
       data: {
@@ -170,6 +174,60 @@ describe('who hears about what', () => {
       });
     }
     expect((await feed(editor)).items).toHaveLength(0);
+  });
+
+  it('a sign-in expiring: the admins, a week and then a day before, with a link to reconnect it', async () => {
+    const expiresAt = new Date(Date.now() + 6 * 86_400_000).toISOString();
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt,
+      stage: 'week',
+      accountIds: [accountId],
+    });
+    for (const who of [owner, admin]) {
+      expect((await feed(who)).items[0]).toMatchObject({
+        type: 'signin_expiring',
+        title: 'Your Facebook sign-in for Priya expires within a week',
+        body: 'Reconnect it before then, or its account stops posting.',
+        link: `/w/${slug}/accounts?login=${loginId}`,
+        params: {
+          connectionId: loginId,
+          login: 'Priya',
+          network: 'facebook_page',
+          stage: 'week',
+          expiresAt,
+          accounts: 1,
+        },
+      });
+    }
+    expect((await feed(editor)).items).toHaveLength(0);
+    expect((await feed(viewer)).items).toHaveLength(0);
+
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt,
+      stage: 'day',
+      accountIds: [accountId],
+    });
+    expect((await feed(owner)).items[0]?.title).toBe(
+      'Your Facebook sign-in for Priya expires within a day',
+    );
+  });
+
+  it('a sign-in expiring whose accounts are all gone tells nobody', async () => {
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      stage: 'day',
+      accountIds: ['00000000-0000-4000-8000-000000000000'],
+    });
+    expect((await feed(owner)).items).toHaveLength(0);
   });
 
   it('a deleted workspace notifies nobody', async () => {
@@ -294,6 +352,7 @@ describe('preferences', () => {
       { type: 'task_assigned', inApp: true, email: true },
       { type: 'task_completed', inApp: true, email: false },
       { type: 'task_due', inApp: true, email: true },
+      { type: 'signin_expiring', inApp: true, email: true },
     ]);
     const res = await editor.send('PUT', '/api/v1/me/notification-preferences', {
       items: [
@@ -314,6 +373,7 @@ describe('preferences', () => {
       { type: 'task_assigned', inApp: true, email: true },
       { type: 'task_completed', inApp: true, email: false },
       { type: 'task_due', inApp: true, email: true },
+      { type: 'signin_expiring', inApp: true, email: true },
     ]);
   });
 
@@ -412,6 +472,145 @@ describe('emails', () => {
     expect(sent[0]?.text).toContain('Halden Coffee on Facebook');
     expect(sent[0]?.text).toContain('Token revoked');
     expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/accounts?account=`);
+  });
+
+  it('a sign-in expiring: its own email, with when it expires and a link to reconnect it', async () => {
+    const key = `notify-email:${admin.userId}:expiring:${ws}:${String(Math.floor(Date.now() / EMAIL_WINDOW_MS))}`;
+    await t.platform.kv.delete(key);
+    await emit('connection.expiring', {
+      workspaceId: ws,
+      connectionId: loginId,
+      provider: 'facebook',
+      expiresAt: '2027-01-04T10:00:00.000Z',
+      stage: 'day',
+      accountIds: [accountId],
+    });
+    await sendNotificationEmail(deps, { userId: admin.userId, key });
+    expect(sent[0]).toMatchObject({
+      to: t.email('nt-admin'),
+      subject: 'Your Facebook sign-in for Priya expires soon',
+    });
+    expect(sent[0]?.text).toContain('Priya on Facebook');
+    expect(sent[0]?.text).toContain('Expires 4 Jan 2027, 10:00 UTC');
+    expect(sent[0]?.text).toContain('1 account stops posting');
+    expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/accounts?login=${loginId}`);
+  });
+
+  /** This window's email key for a user and group, emptied (earlier tests may share the window). */
+  async function freshKey(userId: string, group: string) {
+    const key = `notify-email:${userId}:${group}:${String(Math.floor(Date.now() / EMAIL_WINDOW_MS))}`;
+    await t.platform.kv.delete(key);
+    return key;
+  }
+  const nameOf = async (who: Browser) =>
+    (await t.db.client.user.findUniqueOrThrow({ where: { id: who.userId } })).name;
+
+  it('posts sent for review: one email for the approvers, each sender, a link to the queue', async () => {
+    const key = await freshKey(owner.userId, `review:${ws}`);
+    const [first, second] = [await post(), await post()];
+    for (const [p, afterEdit] of [
+      [first, false],
+      [second, true],
+    ] as const) {
+      await emit('post.submitted', {
+        workspaceId: ws,
+        postId: p.id,
+        userId: editor.userId,
+        authorId: editor.userId,
+        note: 'Please check the hashtags',
+        afterEdit,
+      });
+    }
+    await sendNotificationEmail(deps, { userId: owner.userId, key });
+    expect(sent).toHaveLength(1);
+    const editorName = await nameOf(editor);
+    expect(sent[0]?.subject).toMatch(/^2 posts are waiting for your review in /);
+    expect(sent[0]?.text).toContain(`From ${editorName}`);
+    expect(sent[0]?.text).toContain('Approved before, then edited');
+    // The queue, not one post; and never the note.
+    expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/approvals`);
+    expect(sent[0]?.text).not.toContain(`approvals?post=`);
+    expect(sent[0]?.text).not.toContain('hashtags');
+  });
+
+  it('one post sent for review (even twice in the window): who sent it, linking to it', async () => {
+    const key = await freshKey(owner.userId, `review:${ws}`);
+    const p = await post();
+    // Sent, taken back and sent again within the window: still one post.
+    for (let i = 0; i < 2; i++) {
+      await emit('post.submitted', {
+        workspaceId: ws,
+        postId: p.id,
+        userId: editor.userId,
+        authorId: editor.userId,
+        note: null,
+        afterEdit: false,
+      });
+    }
+    await sendNotificationEmail(deps, { userId: owner.userId, key });
+    const workspace = await t.db.client.workspace.findUniqueOrThrow({ where: { id: ws } });
+    expect(sent[0]?.subject).toBe(
+      `${await nameOf(editor)} sent a post for review in ${workspace.name}`,
+    );
+    expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/approvals?post=${p.id}`);
+  });
+
+  it('approved and changes requested: the author hears who decided, never the note', async () => {
+    const ownerName = await nameOf(owner);
+    const approved = await post();
+    let key = await freshKey(editor.userId, `post:${approved.id}`);
+    await emit('post.approved', {
+      workspaceId: ws,
+      postId: approved.id,
+      userId: owner.userId,
+      authorId: editor.userId,
+      note: 'Lovely photo',
+    });
+    await sendNotificationEmail(deps, { userId: editor.userId, key });
+    expect(sent[0]?.subject).toMatch(new RegExp(`^${ownerName} approved your post in `));
+    expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/posts/${approved.id}`);
+    expect(sent[0]?.text).not.toContain('Lovely photo');
+
+    const changes = await post();
+    key = await freshKey(editor.userId, `post:${changes.id}`);
+    await emit('post.changes_requested', {
+      workspaceId: ws,
+      postId: changes.id,
+      userId: owner.userId,
+      authorId: editor.userId,
+      note: 'Wrong price in the caption',
+    });
+    await sendNotificationEmail(deps, { userId: editor.userId, key });
+    expect(sent[1]?.subject).toMatch(
+      new RegExp(`^${ownerName} asked for changes to your post in `),
+    );
+    expect(sent[1]?.text).toContain(`https://app.example.test/w/${slug}/compose/${changes.id}`);
+    expect(sent[1]?.text).not.toContain('Wrong price');
+  });
+
+  it('a task given to someone: who gave it and whether it’s due, never its title', async () => {
+    const task = await t.db.client.task.create({
+      data: {
+        workspaceId: ws,
+        title: 'Secret launch plan',
+        assigneeId: editor.userId,
+        createdById: owner.userId,
+        dueAt: new Date(Date.now() + 3 * 24 * 3600_000),
+      },
+    });
+    const key = await freshKey(editor.userId, `task:${task.id}`);
+    await emit('task.assigned', {
+      workspaceId: ws,
+      taskId: task.id,
+      userId: owner.userId,
+      assigneeId: editor.userId,
+    });
+    await sendNotificationEmail(deps, { userId: editor.userId, key });
+    expect(sent[0]?.subject).toMatch(new RegExp(`^${await nameOf(owner)} gave you a task in `));
+    expect(sent[0]?.text).toContain('It has a due date.');
+    expect(sent[0]?.text).toContain(`https://app.example.test/w/${slug}/tasks?task=${task.id}`);
+    expect(sent[0]?.text).not.toContain('Secret launch plan');
+    await t.db.client.task.delete({ where: { id: task.id } });
   });
 
   it('only types with email on: a published post isn’t emailed by default', async () => {

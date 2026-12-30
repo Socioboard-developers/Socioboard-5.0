@@ -405,5 +405,11 @@
     "madeForKids": "Made for kids",
     "madeForKidsHint": "Features like comments and personalized ads won't be available (COPPA compliance)",
     "auditNotice": "Until YouTube API verification is complete for this app, uploaded videos are set to Private by YouTube."
+  },
+  "shorten": {
+    "button_one": "Shorten link",
+    "button_other": "Shorten {{count}} links",
+    "done_one": "Link shortened.",
+    "done_other": "{{count}} links shortened."
   }
 }

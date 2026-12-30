@@ -44,12 +44,12 @@ As of 2026-09-23 · See also: [Stages](stages/README.md), [Backend](backend/READ
 | auth | [auth](backend/modules/auth.md) | 0 · P0-B2, P0-B4 · 6.1 · P6-B8 (SSO) |
 | workspaces | [workspaces](backend/modules/workspaces.md) | 0 · P0-B5 · 4 · P4-B4 (account access) |
 | media | [media](backend/modules/media.md) | 0 · P0-B6 · 1 · P1-B8, P1-B10 |
-| audit | [audit](backend/modules/audit.md) | 0 · P0-B7 · 5 · P5-F3 (view) |
-| social-accounts | [social-accounts](backend/modules/social-accounts.md) | 1 · P1-B5 · 2 · P2-B7 · 3 · P3-F3 (groups) · 4 · P4-B4 (account access) |
+| audit | [audit](backend/modules/audit.md) | 0 · P0-B7 · 4 · P4-F8 (activity log API) · 5 · P5-F3 (view) |
+| social-accounts | [social-accounts](backend/modules/social-accounts.md) | 1 · P1-B5 · 2 · P2-B7 · 3 · P3-F3 (groups), P3-B11 (expiry reminders) · 4 · P4-B4 (account access) |
 | posts | [posts](backend/modules/posts.md) | 1 · P1-B6, P1-B11 · 3 · P3-B9 (overrides) · 4 · P4-B4 (account access) |
 | publishing | [publishing](backend/modules/publishing.md) | 1 · P1-B7 · 2 · P2-B5, P2-B6 · 4 · P4-B9 (AI labels) |
 | scheduling | [scheduling](backend/modules/scheduling.md) | 2 · P2-B2–B5, P2-B9 · 4 · P4-B4 (account access) |
-| notifications | [notifications](backend/modules/notifications.md) | 2 · P2-B8, P2-B12 · 4 · P4-B3, P4-B11 |
+| notifications | [notifications](backend/modules/notifications.md) | 2 · P2-B8, P2-B12 · 3 · P3-B11 · 4 · P4-B3, P4-B11 |
 | admin | [admin](backend/modules/admin.md) | 2 · P2-B10 · 5 · P5-B5 · 6.1 · P6-B10 |
 | shortlinks | [shortlinks](backend/modules/shortlinks.md) | 3 · P3-B8 |
 | approvals | [approvals](backend/modules/approvals.md) | 4 · P4-B2, P4-B3 |
@@ -72,12 +72,12 @@ As of 2026-09-23 · See also: [Stages](stages/README.md), [Backend](backend/READ
 | media-library | [media-library](frontend/areas/media-library.md) | 0 · P0-F7 |
 | accounts | [accounts](frontend/areas/accounts.md) | 1 · P1-F1 · 2 · P2-F3 (slots) · 3 · P3-F3, P3-F4 · 6.1 · P6-F7 (feed) |
 | composer | [composer](frontend/areas/composer.md) | 1 · P1-F2–F5, P1-F8 · 2 · P2-F1 · 3 · P3-F1, P3-F2, P3-B10 (Threads preview and panel) · 4 · P4-F1, P4-F6 |
-| posts (+ tasks) | [posts](frontend/areas/posts.md) | 1 · P1-F6, P1-F8 · 4 · P4-F3, P4-F4 |
+| posts (+ tasks: `features/tasks`) | [posts](frontend/areas/posts.md) | 1 · P1-F6, P1-F8 · 4 · P4-F3, P4-F4 |
 | calendar | [calendar](frontend/areas/calendar.md) | 2 · P2-F2, P2-F3 |
 | home | [home](frontend/areas/home.md) | 4 · P4-F8 |
-| notifications | [notifications](frontend/areas/notifications.md) | 2 · P2-F4 |
+| notifications | [notifications](frontend/areas/notifications.md) | 2 · P2-F4 · 4 · P4-F3, P4-F4 (review, comment and task kinds) |
 | admin-console | [admin-console](frontend/areas/admin-console.md) | 2 · P2-F6 · 5 · P5-F2 · 6.1 · P6-F6 |
-| approvals | [approvals](frontend/areas/approvals.md) | 4 · P4-F2, P4-F3 |
+| approvals (+ comments: `features/comments`) | [approvals](frontend/areas/approvals.md) | 4 · P4-F2, P4-F3 |
 | ai-studio | [ai-studio](frontend/areas/ai-studio.md) | 4 · P4-F6 |
 | billing | [billing](frontend/areas/billing.md) | 5 · P5-F1, P5-F5 |
 | analytics-reports | [analytics-reports](frontend/areas/analytics-reports.md) | 6.1 · P6-F1, P6-F2 |

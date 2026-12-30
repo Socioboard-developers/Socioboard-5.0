@@ -346,6 +346,28 @@ describe('review and comment notifications (P4-B3)', () => {
     expect(with_('task_due', { task: 'Fix the photo' }).title).toBe(
       '“Fix the photo” is due within a day',
     );
+    expect(
+      with_('signin_expiring', {
+        login: 'Chethan',
+        network: 'linkedin_person',
+        stage: 'week',
+        accounts: 2,
+      }),
+    ).toMatchObject({
+      title: 'Your LinkedIn sign-in for Chethan expires within a week',
+      body: 'Reconnect it before then, or its 2 accounts stop posting.',
+    });
+    expect(
+      with_('signin_expiring', {
+        login: 'Chethan',
+        network: 'linkedin_person',
+        stage: 'day',
+        accounts: 1,
+      }),
+    ).toMatchObject({
+      title: 'Your LinkedIn sign-in for Chethan expires within a day',
+      body: 'Reconnect it before then, or its account stops posting.',
+    });
     // Without who acted, the server's English stands in.
     expect(with_('post_approved', {}).title).toBe(note({}).title);
   });

@@ -6,10 +6,19 @@ import { createElement, type ReactElement } from 'react';
 
 import {
   AccountsNeedReconnecting,
+  ChangesRequested,
+  PostApproved,
   PublishFailed,
+  ReviewRequested,
+  SignInsExpiring,
+  TaskAssigned,
   WeeklyDigest,
   type AccountsNeedReconnectingProps,
   type PublishFailedProps,
+  type ReviewDecisionProps,
+  type ReviewRequestedProps,
+  type SignInsExpiringProps,
+  type TaskAssignedProps,
   type WeeklyDigestProps,
 } from './notifications';
 import { OpsAlert, type OpsAlertProps } from './ops';
@@ -79,6 +88,47 @@ export const accountsNeedReconnectingEmail = (input: AccountsNeedReconnectingPro
       : `${String(input.accounts.length)} accounts need reconnecting in ${input.workspace}`;
   return renderEmail(subject, createElement(AccountsNeedReconnecting, input));
 };
+
+/** Sign-ins that can't be renewed and expire soon (signin_expiring, P3-B11). */
+export const signInsExpiringEmail = (input: SignInsExpiringProps) => {
+  const [first] = input.logins;
+  const subject =
+    input.logins.length === 1 && first
+      ? `Your ${first.network} sign-in for ${first.name} expires soon`
+      : `${String(input.logins.length)} sign-ins expire soon in ${input.workspace}`;
+  return renderEmail(subject, createElement(SignInsExpiring, input));
+};
+
+/** Posts sent for review, for those who can approve them (review_requested). */
+export const reviewRequestedEmail = (input: ReviewRequestedProps) => {
+  const [first] = input.requests;
+  const subject =
+    input.requests.length === 1 && first
+      ? `${first.actor} sent a post for review in ${input.workspace}`
+      : `${String(input.requests.length)} posts are waiting for your review in ${input.workspace}`;
+  return renderEmail(subject, createElement(ReviewRequested, input));
+};
+
+/** A post approved, for its author (post_approved). */
+export const postApprovedEmail = (input: ReviewDecisionProps) =>
+  renderEmail(
+    `${input.actor} approved your post in ${input.workspace}`,
+    createElement(PostApproved, input),
+  );
+
+/** Changes asked for on a post, for its author (changes_requested). */
+export const changesRequestedEmail = (input: ReviewDecisionProps) =>
+  renderEmail(
+    `${input.actor} asked for changes to your post in ${input.workspace}`,
+    createElement(ChangesRequested, input),
+  );
+
+/** A task given to someone (task_assigned). */
+export const taskAssignedEmail = (input: TaskAssignedProps) =>
+  renderEmail(
+    `${input.actor} gave you a task in ${input.workspace}`,
+    createElement(TaskAssigned, input),
+  );
 
 /** The weekly summary (digest), for people who turned it on. */
 export const weeklyDigestEmail = (input: WeeklyDigestProps) => {

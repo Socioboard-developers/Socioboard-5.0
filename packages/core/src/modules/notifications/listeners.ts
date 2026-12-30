@@ -142,6 +142,51 @@ export function registerNotificationListeners(
     });
   });
 
+  // A sign-in that can't be renewed expires within a week, then a day (P3-B11): the workspace's
+  // admins, who can reconnect it, by email too. The workspace's reminders of one run share one
+  // email. Named by its first account's network, as the accounts page shows it.
+  typedEvents<SocialAccountEvents>(bus).on('connection.expiring', async (p) => {
+    const [who, connection, first] = await Promise.all([
+      audience(p.workspaceId),
+      db.client.socialConnection.findFirst({
+        where: { id: p.connectionId, workspaceId: p.workspaceId },
+        select: { displayName: true },
+      }),
+      db.client.socialAccount.findFirst({
+        where: { id: { in: p.accountIds }, workspaceId: p.workspaceId },
+        orderBy: { createdAt: 'asc' },
+        select: { network: true },
+      }),
+    ]);
+    if (!who || !connection || !first) return;
+    const network = NETWORK_NAMES[first.network];
+    const accounts = p.accountIds.length;
+    const when = p.stage === 'day' ? 'within a day' : 'within a week';
+    await notifications.notify({
+      workspace: who.workspace,
+      userIds: who.admins,
+      type: 'signin_expiring',
+      title: `Your ${network} sign-in for ${connection.displayName} expires ${when}`,
+      body: `Reconnect it before then, or ${accounts === 1 ? 'its account stops' : `its ${String(accounts)} accounts stop`} posting.`,
+      link: `/w/${who.workspace.slug}/accounts?login=${p.connectionId}`,
+      params: {
+        connectionId: p.connectionId,
+        login: connection.displayName,
+        network: first.network,
+        stage: p.stage,
+        expiresAt: p.expiresAt,
+        accounts,
+      },
+      group: `expiring:${p.workspaceId}`,
+      facts: {
+        login: connection.displayName,
+        network,
+        expiresAt: p.expiresAt,
+        accounts: String(accounts),
+      },
+    });
+  });
+
   // ── Review and comments (P4-B3) ──────────────────────────────────────────────────────────
   // Only people who can see the post hear about it (P4-B4), and never the one who acted. The
   // texts don't quote the post, a note or a comment: emails link to the app instead.
@@ -186,6 +231,7 @@ export function registerNotificationListeners(
       link: `/w/${about.workspace.slug}/approvals?post=${p.postId}`,
       params: { postId: p.postId, actor: about.actor, afterEdit: p.afterEdit ? 1 : 0 },
       group: `review:${p.workspaceId}`,
+      facts: { actor: about.actor, afterEdit: p.afterEdit ? 'yes' : 'no' },
     });
   });
 
@@ -203,6 +249,7 @@ export function registerNotificationListeners(
       link: about.link,
       params: { postId: p.postId, actor: about.actor },
       group: `post:${p.postId}`,
+      facts: { actor: about.actor },
     });
   });
 
@@ -220,6 +267,7 @@ export function registerNotificationListeners(
       link: `/w/${about.workspace.slug}/compose/${p.postId}`,
       params: { postId: p.postId, actor: about.actor },
       group: `post:${p.postId}`,
+      facts: { actor: about.actor },
     });
   });
 
@@ -323,6 +371,8 @@ export function registerNotificationListeners(
       link: about.link,
       params: { taskId: p.taskId, actor, task: about.task.title },
       group: `task:${p.taskId}`,
+      // Not the title: the email leaves it out, like the English text.
+      facts: { actor, due: about.task.dueAt ? 'yes' : 'no' },
     });
   });
 

@@ -2,7 +2,9 @@ import type { EventBus, Logger } from '../../platform';
 import type { AuthEvents } from '../auth';
 import type { MediaEvents } from '../media';
 import type { PostEvents } from '../posts';
+import type { PublishingEvents } from '../publishing';
 import type { SchedulingEvents } from '../scheduling';
+import type { ShortenerEvents } from '../shortlinks';
 import type { SocialAccountEvents } from '../social-accounts';
 import type { TaskEvents } from '../tasks';
 import type { WorkspaceEvents } from '../workspaces';
@@ -14,7 +16,9 @@ type AllEvents = AuthEvents &
   SocialAccountEvents &
   PostEvents &
   SchedulingEvents &
-  TaskEvents;
+  TaskEvents &
+  ShortenerEvents &
+  PublishingEvents;
 /** The real event names, without the `Record<string, unknown>` index signature the maps extend. */
 type EventName = keyof { [K in keyof AllEvents as string extends K ? never : K]: true };
 type Mapping = {
@@ -139,6 +143,24 @@ export const AUDITED: Mapping = {
     actor: user(p.userId),
     entity: { type: 'social_account', id: p.accountId },
     diff: { network: p.network, cancelledTargets: p.cancelledTargetIds.length },
+  }),
+  'shortener.connected': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: user(p.userId),
+    entity: { type: 'shortener', id: null },
+    diff: { provider: p.provider, accountName: p.accountName, reconnected: p.reconnected },
+  }),
+  'shortener.updated': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: user(p.userId),
+    entity: { type: 'shortener', id: null },
+    diff: { autoShorten: p.autoShorten },
+  }),
+  'shortener.disconnected': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: user(p.userId),
+    entity: { type: 'shortener', id: null },
+    diff: { provider: p.provider },
   }),
   'account_group.created': (p) => ({
     workspaceId: p.workspaceId,
@@ -278,6 +300,19 @@ export const AUDITED: Mapping = {
     actor: { userId: null, type: 'system' },
     entity: { type: 'social_account', id: p.accountId },
     diff: { connectionId: p.connectionId, reason: p.reason },
+  }),
+  // What went out (the worker): the workspace's activity shows it beside who scheduled it.
+  'target.published': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: { userId: null, type: 'system' },
+    entity: { type: 'post_target', id: p.targetId },
+    diff: { postId: p.postId, network: p.network },
+  }),
+  'target.failed': (p) => ({
+    workspaceId: p.workspaceId,
+    actor: { userId: null, type: 'system' },
+    entity: { type: 'post_target', id: p.targetId },
+    diff: { postId: p.postId, network: p.network, errorKind: p.errorKind },
   }),
 };
 

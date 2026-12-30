@@ -1,0 +1,127 @@
+{
+  "title": "Home",
+  "seeAll": "See all",
+  "loadError": "This didn’t load.",
+  "retry": "Try again",
+  "attention": {
+    "title": "Needs attention",
+    "nothing": "Nothing needs you right now.",
+    "failed": "A post didn’t go out",
+    "noText": "A post without text",
+    "reconnect": "{{account}} needs signing in again",
+    "reconnectAction": "Reconnect",
+    "reviewAction": "Review",
+    "allClear": "You’re all caught up",
+    "failedOn": "{{network}} post failed",
+    "quote": "“{{text}}”",
+    "retryAction": "Retry",
+    "retryLabel": "Open the post to retry it: {{text}}",
+    "paused": "{{network}} · posting paused",
+    "reconnectLabel": "Reconnect {{account}}",
+    "reviews_one": "{{count}}{{more}} post awaiting review",
+    "reviews_other": "{{count}}{{more}} posts awaiting review",
+    "from": "From {{name}}",
+    "fromTwo": "From {{first}} and {{second}}",
+    "fromMany_other": "From {{count}} people",
+    "mentioned": "{{actor}} mentioned you",
+    "mentionedSomeone": "Someone mentioned you",
+    "replyAction": "Reply",
+    "replyLabel": "Reply: {{title}}"
+  },
+  "upNext": {
+    "title": "Up next",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "entry": "{{time}}, {{account}}: {{text}}",
+    "openSlots": "Free posting times",
+    "openSlot": "Nothing queued for {{account}} on {{when}}",
+    "write": "Write",
+    "writeFor": "Write a post for {{account}} on {{when}}",
+    "calendar": "View calendar",
+    "empty": "Nothing scheduled for today or tomorrow",
+    "emptyHint": "Plan something ahead, or fill a free posting time.",
+    "schedule": "Schedule a post"
+  },
+  "actions": {
+    "title": "Quick actions",
+    "upload": "Upload media",
+    "addToQueue": "Add to queue",
+    "connect": "Connect account"
+  },
+  "tasks": {
+    "title": "My tasks",
+    "due": "Due {{when}}",
+    "overdue": "Overdue · {{when}}",
+    "noDue": "No due date",
+    "markDone": "Mark “{{title}}” done",
+    "ticked": "“{{title}}” is done",
+    "none": "Nothing assigned to you",
+    "noneHint": "Tasks people give you show here.",
+    "add": "Add a task"
+  },
+  "activity": {
+    "title": "Recent activity",
+    "system": "Socioboard",
+    "support": "Socioboard support",
+    "someone": "Someone",
+    "fallback": "{{actor}} made a change",
+    "post": {
+      "created": "{{actor}} started a post",
+      "updated": "{{actor}} edited a post",
+      "publish_requested": "{{actor}} sent a post now",
+      "submitted": "{{actor}} sent a post for review",
+      "approved": "{{actor}} approved a post",
+      "changes_requested": "{{actor}} asked for changes to a post",
+      "withdrawn": "{{actor}} withdrew a post from review",
+      "scheduled": "{{actor}} scheduled a post",
+      "rescheduled": "{{actor}} moved a post to another time",
+      "recurrence_set": "{{actor}} set a post to repeat",
+      "recurrence_stopped": "{{actor}} stopped a post repeating",
+      "unscheduled": "{{actor}} unscheduled a post",
+      "deleted": "{{actor}} deleted a post"
+    },
+    "target": {
+      "published": "A post went out on {{network}}",
+      "failed": "A post couldn’t go out on {{network}}"
+    },
+    "account": {
+      "connected": "{{actor}} connected a {{network}} account",
+      "disconnected": "{{actor}} disconnected a {{network}} account",
+      "reauth_required": "An account needs signing in again"
+    },
+    "member": {
+      "invited": "{{actor}} invited someone to the workspace",
+      "joined": "{{actor}} joined the workspace",
+      "role_changed": "{{actor}} changed someone’s role",
+      "account_access_changed": "{{actor}} changed which accounts someone can use",
+      "removed": "{{actor}} removed someone from the workspace"
+    },
+    "times": "{{count}} times",
+    "you": "You",
+    "more": "Load more activity",
+    "loading": "Loading more activity"
+  },
+  "greeting": {
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}",
+    "today": "{{date}} · {{zone}}",
+    "nextPost": "Next post {{when}}"
+  },
+  "stats": {
+    "title": "Today at a glance",
+    "going": "Going out today",
+    "nextAt": "Next at {{time}}",
+    "noneToday": "Nothing else today",
+    "review": "Awaiting review",
+    "oldest": "Oldest {{when}}",
+    "allReviewed": "All reviewed",
+    "fixing": "Needs fixing",
+    "allGood": "All good",
+    "tasks": "Open tasks",
+    "overdue_one": "{{count}} overdue",
+    "overdue_other": "{{count}} overdue",
+    "onTrack": "None overdue",
+    "noTasks": "None assigned"
+  }
+}

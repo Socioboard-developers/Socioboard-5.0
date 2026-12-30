@@ -9,6 +9,7 @@ export const Route = createFileRoute('/w/$slug/tasks')({
     view: search.view === 'all' ? 'all' : undefined,
     show: search.show === 'done' ? 'done' : undefined,
     task: stringParam(search.task, 64),
+    new: search.new === true || search.new === 'true' ? true : undefined,
   }),
   component: function Tasks() {
     const navigate = Route.useNavigate();

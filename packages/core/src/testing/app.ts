@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import request from 'supertest';
 
-import { createApiApp } from '../app';
+import { createApiApp, type ApiAppOptions } from '../app';
 import { createLogger, createPlatform, loadConfig, type Config } from '../platform';
 import { createFakeNetworks } from './fake-networks';
 
@@ -12,6 +12,8 @@ export interface TestAppOptions {
   requireVerifiedEmail?: boolean;
   /** Another storage than the environment's (e.g. NAS storage against startFakeNas()). */
   storage?: Config['storage'];
+  /** Link shorteners (fakes); none by default, so the server has no shortener keys. */
+  shorteners?: ApiAppOptions['shorteners'];
 }
 
 export function createTestApp({ requireVerifiedEmail = false, ...options }: TestAppOptions = {}) {
@@ -32,6 +34,7 @@ export function createTestApp({ requireVerifiedEmail = false, ...options }: Test
   const { app, authModule, missingRoutes, attachRealtime } = createApiApp(platform, {
     requireVerifiedEmail,
     registry: networks.registry,
+    shorteners: options.shorteners ?? {},
   });
   const { db } = platform;
 

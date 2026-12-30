@@ -10,6 +10,7 @@ export * from './time';
 export * from './admin';
 export * from './ai';
 export * from './approvals';
+export * from './audit';
 export * from './auth';
 export * from './events';
 export * from './media';
@@ -28,6 +29,7 @@ export * from './workspaces';
 import { adminRoutes } from './admin';
 import { aiRoutes } from './ai';
 import { approvalRoutes } from './approvals';
+import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
 import { mediaRoutes } from './media';
 import { networkRoutes } from './networks';
@@ -59,4 +61,5 @@ export const apiRoutes = {
   ai: aiRoutes,
   admin: adminRoutes,
   telemetry: telemetryRoutes,
+  audit: auditRoutes,
 };

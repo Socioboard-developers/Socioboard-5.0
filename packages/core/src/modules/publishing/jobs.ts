@@ -21,6 +21,7 @@ import {
   type Logger,
   type RateBucket,
   type RateLimiter,
+  type RateWindow,
   type Storage,
 } from '../../platform';
 import { resolveContent } from '../posts';
@@ -35,8 +36,13 @@ export interface PublishDeps {
   logger: Logger;
   events: EventBus<Record<string, unknown>>;
   registry: Registry;
-  /** Per-account and per-app publishing limits, shared by every worker. */
+  /** Per-account, per-app and per-workspace publishing limits, shared by every worker. */
   rateLimiter: RateLimiter;
+  /**
+   * Abuse limits (P4-B10): deliveries one workspace may send across every network, so it can't
+   * wear out our developer apps for everyone (config `abuse`). None when empty or left out.
+   */
+  workspaceLimits?: readonly RateWindow[];
   /** media: signed public addresses for networks that fetch files themselves. */
   mediaUrls: MediaUrlSigner;
   /** social-accounts: the token to publish with. */
@@ -48,6 +54,16 @@ export interface PublishDeps {
   markReauthRequired(workspaceId: string, connectionId: string, reason: string): Promise<void>;
   /** posts: the post's status from its targets. */
   recomputeStatus(workspaceId: string, postId: string): Promise<void>;
+  /**
+   * shortlinks: this target's own short links in place of the links in `text`, when the
+   * workspace shortens at publish time. Never throws; what it couldn't shorten comes back as
+   * warnings and the post goes out with the original links.
+   */
+  shortenLinks?(
+    workspaceId: string,
+    targetId: string,
+    text: string,
+  ): Promise<{ text: string; warnings: string[] }>;
 }
 
 export interface PublishJobData {
@@ -85,15 +101,40 @@ export function publishBackoff(attemptsMade: number, err?: Error): number {
 
 const WAITING = ['pending', 'scheduled', 'publishing'] as const;
 
-/** Rate-limit buckets: one account, and every account on one login's OAuth app. */
+/**
+ * Rate-limit buckets: one account, every account on one login's OAuth app, and every delivery of
+ * one workspace (abuse limits, P4-B10).
+ */
 export const accountRateKey = (accountId: string) => `publish:account:${accountId}`;
 export const appRateKey = (provider: string) => `publish:app:${provider}`;
+export const workspaceRateKey = (workspaceId: string) => `publish:workspace:${workspaceId}`;
 
 function rateBuckets(limits: RateLimits, accountId: string, provider: string): RateBucket[] {
   return [
     { key: accountRateKey(accountId), windows: limits.perAccount },
     { key: appRateKey(provider), windows: limits.perApp },
   ];
+}
+
+/** The config's abuse limits as windows: per hour and per 24 hours, 0 leaving one out. */
+export function workspacePublishLimits(abuse: {
+  publishesPerHour: number;
+  publishesPerDay: number;
+}): RateWindow[] {
+  return [
+    { max: abuse.publishesPerHour, perSec: 3600 },
+    { max: abuse.publishesPerDay, perSec: 24 * 3600 },
+  ].filter((w) => w.max > 0);
+}
+
+/** "100 an hour and 1000 a day", for the message of a post the workspace's limit held back. */
+function describeLimits(windows: readonly RateWindow[]): string {
+  const each = (w: RateWindow) => {
+    if (w.perSec === 3600) return `${String(w.max)} an hour`;
+    if (w.perSec === 24 * 3600) return `${String(w.max)} a day`;
+    return `${String(w.max)} every ${String(Math.round(w.perSec / 60))} minutes`;
+  };
+  return windows.map(each).join(' and ');
 }
 
 /**
@@ -200,24 +241,47 @@ export async function publishTarget(
   // often its job runs.
   const network = target.account.network;
   const provider = target.account.connection?.provider;
-  // Set when a limit would hold a scheduled post past MAX_LATE_MINUTES: it fails instead.
-  let tooLate = false;
+  // Set when a limit would hold a scheduled post past MAX_LATE_MINUTES: it fails instead, saying
+  // whose limit it was (the network's for the account, or the workspace's own).
+  let tooLate: 'network' | 'workspace' | null = null;
   if (target.account.status === 'active' && provider && registry.isEnabled(network)) {
+    const use = `${target.id}:${String(target.attempts + 1)}`;
+    const workspaceWindows = deps.workspaceLimits ?? [];
+    const workspaceBucket: RateBucket[] =
+      workspaceWindows.length > 0
+        ? [{ key: workspaceRateKey(data.workspaceId), windows: workspaceWindows }]
+        : [];
     const wait = await deps.rateLimiter.take(
-      rateBuckets(registry.network(network).rateLimits, target.account.id, provider),
-      `${target.id}:${String(target.attempts + 1)}`,
+      [
+        ...rateBuckets(registry.network(network).rateLimits, target.account.id, provider),
+        ...workspaceBucket,
+      ],
+      use,
     );
     if (wait > 0) {
+      const byWorkspace =
+        workspaceBucket.length > 0 && (await deps.rateLimiter.peek(workspaceBucket, use)) > 0;
       const until = clock.now().getTime() + wait + Math.floor(Math.random() * RATE_JITTER_MS);
       const latest =
         scheduled && target.scheduledAt
           ? target.scheduledAt.getTime() + MAX_LATE_MINUTES * 60_000
           : Infinity;
       if (until <= latest) {
-        logger.info({ targetId: target.id, network, waitMs: wait }, 'publish held by a rate limit');
+        if (byWorkspace) {
+          // Worth a look: one workspace sending more than the abuse limits allow.
+          logger.warn(
+            { workspaceId: data.workspaceId, targetId: target.id, waitMs: wait },
+            "publish held by the workspace's posting limit",
+          );
+        } else {
+          logger.info(
+            { targetId: target.id, network, waitMs: wait },
+            'publish held by a rate limit',
+          );
+        }
         throw new PublishDeferred(until);
       }
-      tooLate = true;
+      tooLate = byWorkspace ? 'workspace' : 'network';
     }
   }
 
@@ -267,19 +331,35 @@ export async function publishTarget(
     if (tooLate) {
       throw new ProviderError({
         kind: 'rate_limited',
-        message: `${registry.network(network).displayName} limits how often this account can post, and this post would have gone out over an hour late. Pick a new time.`,
+        message:
+          tooLate === 'workspace'
+            ? `This workspace can send ${describeLimits(deps.workspaceLimits ?? [])} across all its accounts, and this post would have gone out over an hour late. Pick a new time.`
+            : `${registry.network(network).displayName} limits how often this account can post, and this post would have gone out over an hour late. Pick a new time.`,
       });
     }
-    const content = resolveContent(
+    let content = resolveContent(
       target.post,
       TargetOverride.nullable().catch(null).parse(target.override),
     );
+    // Auto-shorten (shortlinks.md): per target, so each network gets its own short links.
+    const linkWarnings = new Set<string>();
+    if (deps.shortenLinks) {
+      const text = await deps.shortenLinks(data.workspaceId, target.id, content.text);
+      text.warnings.forEach((w) => linkWarnings.add(w));
+      content = { ...content, text: text.text };
+      if (content.firstComment) {
+        const comment = await deps.shortenLinks(data.workspaceId, target.id, content.firstComment);
+        comment.warnings.forEach((w) => linkWarnings.add(w));
+        content = { ...content, firstComment: comment.text };
+      }
+    }
     const adapter = registry.network(network);
     const media = await prepareMedia(deps, data.workspaceId, adapter.imagePrep, content.mediaIds);
     const { credentials } = await deps.getCredentials(data.workspaceId, target.account.id);
     // From here the network may have it: a worker dying now leaves a try that is never resent.
     await ws.publishAttempt.update({ where: { id: attemptId }, data: { sentAt: clock.now() } });
     const result = await adapter.publish({ ...content, media }, credentials);
+    const warnings = [...result.warnings, ...linkWarnings];
 
     // Saved at once: from here on, a re-run sees externalPostId and never posts again.
     await ws.postTarget.update({
@@ -298,7 +378,7 @@ export async function publishTarget(
         outcome: 'published',
         finishedAt: clock.now(),
         // Things that went wrong without failing the post (e.g. the first comment).
-        message: result.warnings.length ? result.warnings.join('\n') : null,
+        message: warnings.length ? warnings.join('\n') : null,
         // What the network charged (X bills per post).
         ...(result.costUnits === undefined ? {} : { costUnits: result.costUnits }),
       },
