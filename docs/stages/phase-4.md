@@ -33,7 +33,7 @@
 
 ## Quality
 - [ ] P4-Q1 E2E: Contributor generates with AI (mock) → submits → Editor comments, approves and schedules → publishes
-- [ ] P4-Q2 Permission tests: account-limited member can't list, target or schedule other accounts
+- [x] P4-Q2 Permission tests: account-limited member can't list, target or schedule other accounts — done 2026-12-29 (`packages/core/src/modules/workspaces/__tests__/account-access.int.test.ts`): beside P4-B4's checks, an editor limited to some accounts can't add another account to their own post, repeat or stop repeating a post that reaches one, retry its failures, read its options, find its posts by filtering the calendar, or see and decide its reviews; losing an account hides their own posts to it at once. Each refusal has a passing twin on their own accounts
 
 ## Done when
 A Contributor generates an image and caption with AI, submits the post; an Editor gets notified, comments, approves and schedules it; it publishes with AI labels set. A member limited to two accounts can't see or post to others.

@@ -215,3 +215,148 @@ describe('member account access', () => {
     expect(seen.items).toEqual([]);
   });
 });
+
+// P4-Q2: the rest of the routes that take an account or a post, for an editor limited to A and
+// B. Each refusal has a passing twin on the member's own accounts, so a 404 means the limit,
+// not a broken request.
+describe('a limited member, on every route that names an account or a post', () => {
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const weekly = {
+    frequency: 'weekly',
+    weekdays: [tomorrow.getUTCDay()],
+    time: '12:00',
+    timezone: 'UTC',
+    startsOn: tomorrow.toISOString().slice(0, 10),
+  };
+
+  beforeAll(async () => {
+    const set = await owner.send('PUT', access(members.editor), { accountIds: [acc.a, acc.b] });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+  });
+
+  it("can't add another account to their own post; the post stays as it was", async () => {
+    const mine = await createPost(editor, [acc.a], 'Mine to edit');
+    const url = `${base()}/posts/${mine.id}`;
+    const widened = await editor.send('PATCH', url, {
+      targets: [{ accountId: acc.a }, { accountId: acc.c }],
+    });
+    expect([widened.status, code(widened)]).toEqual([404, 'ACCOUNT_NOT_FOUND']);
+    const after = (await owner.get(url)).body as Post;
+    expect(after.targets.map((x) => x.account.id)).toEqual([acc.a]);
+
+    const allowed = await editor.send('PATCH', url, {
+      targets: [{ accountId: acc.a }, { accountId: acc.b }],
+    });
+    expect(allowed.status, JSON.stringify(allowed.body)).toBe(200);
+  });
+
+  it('schedules, queues and repeats only posts that stay on their accounts', async () => {
+    const slots = await owner.send('PUT', `${base()}/accounts/${acc.a}/queue-slots`, {
+      timezone: 'UTC',
+      slots: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, time: '09:00' })),
+    });
+    expect(slots.status, JSON.stringify(slots.body)).toBe(200);
+
+    const scheduled = await editor.post(
+      `${base()}/posts/${(await createPost(editor, [acc.a])).id}/schedule`,
+      { at: inHours(3) },
+    );
+    expect(scheduled.status, JSON.stringify(scheduled.body)).toBe(200);
+    const queued = await editor.post(
+      `${base()}/posts/${(await createPost(editor, [acc.a])).id}/queue`,
+    );
+    expect(queued.status, JSON.stringify(queued.body)).toBe(200);
+    const repeating = await editor.send(
+      'PUT',
+      `${base()}/posts/${(await createPost(editor, [acc.a])).id}/recurrence`,
+      weekly,
+    );
+    expect(repeating.status, JSON.stringify(repeating.body)).toBe(200);
+
+    const mixed = await createPost(owner, [acc.a, acc.c], 'Weekly, A and C');
+    const recurrence = `${base()}/posts/${mixed.id}/recurrence`;
+    for (const res of [
+      await editor.send('PUT', recurrence, weekly),
+      await editor.send('DELETE', recurrence),
+    ]) {
+      expect([res.status, code(res)], JSON.stringify(res.body)).toEqual([404, 'POST_NOT_FOUND']);
+    }
+    // Nothing was set up behind the refusal.
+    expect(await t.db.client.recurringRule.count({ where: { postId: mixed.id } })).toBe(0);
+  });
+
+  it("can't retry a failure on a post that reaches another account", async () => {
+    const mixed = await createPost(owner, [acc.a, acc.c], 'Failed on A');
+    const target = mixed.targets.find((x) => x.account.id === acc.a);
+    await t.db.client.postTarget.update({
+      where: { id: target?.id ?? '' },
+      data: { status: 'failed' },
+    });
+    const res = await editor.post(`${base()}/posts/${mixed.id}/targets/${target?.id ?? ''}/retry`);
+    expect([res.status, code(res)]).toEqual([404, 'POST_NOT_FOUND']);
+    const still = await t.db.client.postTarget.findUniqueOrThrow({
+      where: { id: target?.id ?? '' },
+    });
+    expect(still.status).toBe('failed');
+  });
+
+  it("can't read another account's options, nor find its posts by filtering the calendar", async () => {
+    const options = await editor.get(`${base()}/accounts/${acc.c}/options`);
+    expect([options.status, code(options)]).toEqual([404, 'ACCOUNT_NOT_FOUND']);
+    expect((await editor.get(`${base()}/accounts/${acc.a}/options`)).status).toBe(200);
+
+    const onlyC = await createPost(owner, [acc.c], 'C alone');
+    const at = inHours(8);
+    expect((await owner.post(`${base()}/posts/${onlyC.id}/schedule`, { at })).status).toBe(200);
+    const range = `from=${encodeURIComponent(inHours(7))}&to=${encodeURIComponent(inHours(9))}`;
+    const calendar = (who: Browser) =>
+      who
+        .get(`${base()}/calendar?${range}&accountId=${acc.c}`)
+        .then((r) => (r.body as { items: { postId: string }[] }).items.map((e) => e.postId));
+    expect(await calendar(editor)).toEqual([]);
+    expect(await calendar(owner)).toContain(onlyC.id);
+  });
+
+  it("doesn't see or decide reviews of posts that reach another account", async () => {
+    const mixed = await createPost(owner, [acc.a, acc.c], 'Review A and C');
+    const sent = await owner.post(`${base()}/posts/${mixed.id}/submit`, {});
+    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+
+    const queue = (who: Browser) =>
+      who
+        .get(`${base()}/reviews`)
+        .then((r) => (r.body as { items: { post: { id: string } }[] }).items.map((i) => i.post.id));
+    expect(await queue(editor)).not.toContain(mixed.id);
+    expect(await queue(owner)).toContain(mixed.id);
+
+    const url = `${base()}/posts/${mixed.id}`;
+    for (const res of [
+      await editor.get(`${url}/review`),
+      await editor.post(`${url}/approve`, {}),
+      await editor.post(`${url}/request-changes`, { note: 'Shorter' }),
+    ]) {
+      expect([res.status, code(res)], JSON.stringify(res.body)).toEqual([404, 'POST_NOT_FOUND']);
+    }
+    expect(((await owner.get(url)).body as Post).status).toBe('in_review');
+  });
+
+  it('loses their own posts to an account the moment the account is taken away', async () => {
+    const mine = await createPost(editor, [acc.b], 'Mine on B');
+    const url = `${base()}/posts/${mine.id}`;
+    expect((await editor.post(`${url}/schedule`, { at: inHours(4) })).status).toBe(200);
+
+    await owner.send('PUT', access(members.editor), { accountIds: [acc.a] });
+    for (const res of [
+      await editor.get(url),
+      await editor.post(`${url}/unschedule`),
+      await editor.post(`${url}/schedule`, { at: inHours(5) }),
+    ]) {
+      expect([res.status, code(res)], JSON.stringify(res.body)).toEqual([404, 'POST_NOT_FOUND']);
+    }
+    // Still scheduled at its old time, for the people who can see it.
+    expect(((await owner.get(url)).body as Post).status).toBe('scheduled');
+
+    await owner.send('PUT', access(members.editor), { accountIds: [acc.a, acc.b] });
+    expect((await editor.get(url)).status).toBe(200);
+  });
+});
