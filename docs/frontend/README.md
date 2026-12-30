@@ -61,7 +61,8 @@ Features import each other, and routes and `lib` import features, only through `
 ## Routes
 ```
 /login  /signup  /verify-email  /reset-password  /invite/:invitationId  /onboarding
-/w/:slug                        → redirects to /w/:slug/calendar (Home from phase 4, P4-F8)
+/w/:slug                        → redirects to /w/:slug/home (P4-F8; the calendar before)
+/w/:slug/home
 /w/:slug/compose                /w/:slug/compose/:postId
 /w/:slug/calendar               /w/:slug/queue
 /w/:slug/posts                  /w/:slug/posts/:postId

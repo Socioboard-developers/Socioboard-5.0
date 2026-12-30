@@ -32,7 +32,10 @@ const server = ({
   [`GET ${BASE}/accounts`]: [200, { items: accounts }],
   [`GET ${BASE}/posts`]: [
     200,
-    { items: Array.from({ length: posts }, () => ({ id: 'x' })), nextCursor: null },
+    {
+      items: Array.from({ length: posts }, () => ({ id: 'x', text: '', targets: [] })),
+      nextCursor: null,
+    },
   ],
 });
 
@@ -78,7 +81,7 @@ describe('onboarding steps 2–3', () => {
     expect(screen.getByRole('button', { name: 'Connect another' })).toBeInTheDocument();
   });
 
-  it('step 3 opens the composer, or skips to the calendar', async () => {
+  it('step 3 opens the composer, or skips to Home', async () => {
     mockServer(server({ accounts: [page] }));
     renderApp('/w/halden/welcome?step=post');
     expect(await screen.findByRole('link', { name: 'Write a post' })).toHaveAttribute(
@@ -87,7 +90,7 @@ describe('onboarding steps 2–3', () => {
     );
     expect(screen.getByRole('link', { name: 'Skip for now' })).toHaveAttribute(
       'href',
-      '/w/halden/calendar',
+      '/w/halden/home',
     );
     expect(screen.getByText(/Write it once/)).toBeInTheDocument();
   });
@@ -101,10 +104,10 @@ describe('onboarding steps 2–3', () => {
   });
 });
 
-describe('getting started on the calendar', () => {
+describe('getting started on Home', () => {
   it('lists the steps left, links each to where it’s done, and can be hidden for good', async () => {
     mockServer(server());
-    const first = renderApp('/w/halden/calendar');
+    const first = renderApp('/w/halden/home');
     const card = await screen.findByRole('region', { name: 'Get started' });
     expect(within(card).getByText('1 of 3 done')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Connect' })).toHaveAttribute(
@@ -121,8 +124,10 @@ describe('getting started on the calendar', () => {
 
     // Hidden stays hidden on the next visit.
     first.unmount();
-    renderApp('/w/halden/calendar');
-    expect(await screen.findByRole('heading', { name: 'Calendar' })).toBeInTheDocument();
+    renderApp('/w/halden/home');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ }),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Get started' })).not.toBeInTheDocument();
     });
@@ -130,7 +135,7 @@ describe('getting started on the calendar', () => {
 
   it('ticks off what’s done, and goes away once everything is', async () => {
     mockServer(server({ accounts: [page] }));
-    const first = renderApp('/w/halden/calendar');
+    const first = renderApp('/w/halden/home');
     const card = await screen.findByRole('region', { name: 'Get started' });
     expect(within(card).getByText('2 of 3 done')).toBeInTheDocument();
     expect(within(card).queryByRole('link', { name: 'Connect' })).not.toBeInTheDocument();
@@ -138,8 +143,10 @@ describe('getting started on the calendar', () => {
 
     vi.restoreAllMocks();
     mockServer(server({ accounts: [page], posts: 1 }));
-    renderApp('/w/halden/calendar');
-    expect(await screen.findByRole('heading', { name: 'Calendar' })).toBeInTheDocument();
+    renderApp('/w/halden/home');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ }),
+    ).toBeInTheDocument();
     // Give the queries a moment: the card must stay away once they answer.
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole('region', { name: 'Get started' })).not.toBeInTheDocument();
@@ -147,8 +154,10 @@ describe('getting started on the calendar', () => {
 
   it('is only for people who set the workspace up', async () => {
     const calls = mockServer(server({ role: 'editor' }));
-    renderApp('/w/halden/calendar');
-    expect(await screen.findByRole('heading', { name: 'Calendar' })).toBeInTheDocument();
+    renderApp('/w/halden/home');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ }),
+    ).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole('region', { name: 'Get started' })).not.toBeInTheDocument();
     // The checklist's question (any post yet?) isn't asked; the Posts badge's count of failed ones is.

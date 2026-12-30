@@ -189,6 +189,8 @@ const CLASSIFIED: Record<string, Kind> = {
   updateShortener: { kind: 'workspace', body: () => ({ autoShorten: true }) },
   disconnectShortener: { kind: 'workspace' },
   shortenLink: { kind: 'workspace', body: () => ({ url: 'https://example.com/' }) },
+  // audit (P4-F8): the workspace's activity log; A's entries name A's post
+  listAudit: { kind: 'list', idsOf: 'postId' },
 };
 
 /** A valid schedule time: a day ahead. */
