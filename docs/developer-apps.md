@@ -97,7 +97,8 @@ To record (on staging: Instagram Login needs HTTPS, and it's the URL reviewers g
 - **OAuth consent screen:** scopes `https://www.googleapis.com/auth/youtube.upload`, `youtube.readonly`, `yt-analytics.readonly`. These are sensitive scopes, so the app needs **Google OAuth verification** (verified domain, privacy policy, demo video). Unverified apps are limited to 100 test users.
 - **Audit:** projects that haven't passed the YouTube **compliance audit** can only upload **private** videos. Submit the *Audit and Quota Extension Form*; it takes weeks to months. Default upload allowance is about 100 uploads/day.
 - **Google sign-in** for Socioboard's own login uses a separate OAuth client (`openid`, `email`, `profile`), which needs only basic brand verification.
-- [ ] Prod project · [ ] Dev project · [ ] OAuth verification submitted · [ ] Compliance audit submitted · [ ] Approved
+- **Env and callback:** `YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET` from a **Web application** OAuth client (Google Auth Platform → Clients), separate from the sign-in client (`GOOGLE_CLIENT_ID`). Redirect URI `<APP_URL>/api/oauth/youtube/callback`; Google accepts `http` for localhost, so `http://localhost:5173/api/oauth/youtube/callback` works without a tunnel. While the consent screen is in **Testing**, add each Google account that will connect as a test user (Audience → Test users). No billing account is needed.
+- [ ] Prod project · [x] Dev project ("Socioboard Dev", 2026-12-30) · [ ] OAuth verification submitted · [ ] Compliance audit submitted · [ ] Approved
 
 ### Pinterest
 - **Portal:** developers.pinterest.com, connected to a Pinterest **business** account.

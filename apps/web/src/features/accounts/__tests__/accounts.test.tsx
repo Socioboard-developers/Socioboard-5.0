@@ -525,6 +525,15 @@ describe('asset picker', () => {
     });
   });
 
+  it('a Google account without a YouTube channel says so', async () => {
+    mockServer(asAdmin());
+    renderApp('/w/halden/accounts/connect/youtube?error=NOTHING_TO_CONNECT');
+    expect(await screen.findByText('YouTube didn’t connect')).toBeInTheDocument();
+    expect(
+      screen.getByText(/This Google account doesn’t have a YouTube channel yet/),
+    ).toBeInTheDocument();
+  });
+
   it('is only for people who can connect accounts', async () => {
     mockServer(signedIn('editor'));
     const { history } = renderApp(picker);
