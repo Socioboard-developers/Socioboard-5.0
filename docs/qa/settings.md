@@ -29,6 +29,15 @@ Area doc: [workspace-settings](../frontend/areas/workspace-settings.md) · Check
 - [ ] **SET-28** Under each role, the accounts line: owners and admins show "All accounts" (not clickable). As owner or admin, click an editor's, contributor's or viewer's accounts line → "Only some accounts" → pick accounts → "Save access" → the line shows "1 account" (or how many); names and emails keep their room; picking none warns that they'll see no account.
 - [ ] **SET-29** Signed in as that limited member: Accounts, the composer's account picker and groups show only their accounts; posts, the calendar and the queue show only posts that go to their accounts alone; a link to any other post says it wasn't found. Set "All accounts" again → everything is back at once.
 
+## Activity log (owner, admin)
+- [ ] **SET-50** Settings → Activity log: what happened in the workspace, newest first, under day headings (Today, Yesterday, then the date) in the workspace's time zone; each line says who did what ("Sam approved a post", "You changed a member's role"), with its time, and the full date and time on hover.
+- [ ] **SET-51** A line about a post (or a post that went out or failed) opens the post; a task line opens the task; member, account and settings lines don't open anything. A role change shows "Contributor → Editor"; an invitation shows the email and role.
+- [ ] **SET-52** Filter by person, by kind of activity (posts, accounts, members, tasks, labels and media, settings, support) and by dates (From and To, both days included) → only matching lines; the filters stay in the address, so reloading or sharing the link keeps them. "Clear filters" shows everything again.
+- [ ] **SET-53** Filters that match nothing say "Nothing matches these filters". A new workspace says "Nothing recorded yet".
+- [ ] **SET-54** A long log: 25 lines load first, and more load on their own with a spinner as you scroll to the end.
+- [ ] **SET-55** While the page is open, publish or approve a post in another tab → it appears at the top without reloading.
+- [ ] **SET-56** As editor, contributor or viewer: no Activity log tab; opening its address directly lands on Members.
+
 ## Profile
 - [ ] **SET-30** Profile (user menu): change your name and time zone → saved; the user menu shows the new name.
 - [ ] **SET-31** Photo: upload an image → it shows in the sidebar and member lists; a file too large or of the wrong type is refused with the limit.
@@ -41,4 +50,4 @@ Area doc: [workspace-settings](../frontend/areas/workspace-settings.md) · Check
 - [ ] **SET-44** Sessions: each device is listed ("Chrome on Windows"), with this one marked; "Sign out" on one ends it; "Sign out everywhere else" ends all others.
 
 ## Not built yet
-The activity log (phase 5), email change.
+Email change.

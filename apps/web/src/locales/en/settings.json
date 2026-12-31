@@ -2,7 +2,8 @@
   "title": "Settings",
   "tabs": {
     "general": "General",
-    "members": "Members"
+    "members": "Members",
+    "audit": "Activity log"
   },
   "general": {
     "workspace": "Workspace",
@@ -141,5 +142,125 @@
     "savedSome_one": "{{count}} account",
     "savedSome_other": "{{count}} accounts",
     "adminHint": "Owners and admins always have every account."
+  },
+  "audit": {
+    "title": "Activity log",
+    "description": "Who did what in this workspace, newest first. Days and times are in {{zone}}.",
+    "you": "You",
+    "system": "Socioboard",
+    "support": "Socioboard support",
+    "someone": "Someone",
+    "fallback": "{{actor}} made a change",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "loading": "Loading more activity",
+    "more": "Show more activity",
+    "loadError": "The activity log didn’t load.",
+    "retry": "Try again",
+    "empty": "Nothing recorded yet",
+    "emptyHint": "Posts, reviews, account and member changes show here as they happen.",
+    "noMatch": "Nothing matches these filters",
+    "noMatchHint": "Try another person, kind of activity or dates.",
+    "filters": {
+      "who": "Person",
+      "everyone": "Everyone",
+      "kind": "Activity",
+      "anything": "All activity",
+      "from": "From",
+      "to": "To",
+      "clear": "Clear filters"
+    },
+    "kinds": {
+      "posts": "Posts and publishing",
+      "accounts": "Accounts",
+      "team": "Members and invitations",
+      "tasks": "Tasks",
+      "content": "Labels and media",
+      "workspace": "Workspace settings",
+      "support": "Socioboard support"
+    },
+    "detail": {
+      "invited": "{{email}} as {{role}}",
+      "as": "As {{role}}",
+      "roleChange": "{{from}} → {{to}}",
+      "quoted": "“{{name}}”",
+      "failed": "Open the post to see why and retry"
+    },
+    "actions": {
+      "post": {
+        "created": "{{actor}} started a post",
+        "updated": "{{actor}} edited a post",
+        "publish_requested": "{{actor}} sent a post now",
+        "submitted": "{{actor}} sent a post for review",
+        "approved": "{{actor}} approved a post",
+        "changes_requested": "{{actor}} asked for changes to a post",
+        "withdrawn": "{{actor}} withdrew a post from review",
+        "scheduled": "{{actor}} scheduled a post",
+        "rescheduled": "{{actor}} moved a post to another time",
+        "recurrence_set": "{{actor}} set a post to repeat",
+        "recurrence_stopped": "{{actor}} stopped a post repeating",
+        "unscheduled": "{{actor}} unscheduled a post",
+        "deleted": "{{actor}} deleted a post"
+      },
+      "target": {
+        "published": "A post went out on {{network}}",
+        "failed": "A post didn’t go out on {{network}}"
+      },
+      "account": {
+        "connected": "{{actor}} connected a {{network}} account",
+        "disconnected": "{{actor}} disconnected a {{network}} account",
+        "reauth_required": "An account needs signing in again"
+      },
+      "connection": {
+        "added": "{{actor}} signed in to a network",
+        "removed": "{{actor}} removed a network sign-in"
+      },
+      "account_group": {
+        "created": "{{actor}} created an account group",
+        "updated": "{{actor}} changed an account group",
+        "deleted": "{{actor}} deleted an account group"
+      },
+      "queue_slots": {
+        "updated": "{{actor}} changed an account’s posting times"
+      },
+      "shortener": {
+        "connected": "{{actor}} connected the link shortener",
+        "updated": "{{actor}} changed link shortening",
+        "disconnected": "{{actor}} disconnected the link shortener"
+      },
+      "member": {
+        "invited": "{{actor}} invited someone",
+        "joined": "{{actor}} joined the workspace",
+        "role_changed": "{{actor}} changed a member’s role",
+        "account_access_changed": "{{actor}} changed which accounts a member can use",
+        "removed": "{{actor}} removed a member"
+      },
+      "invitation": {
+        "revoked": "{{actor}} cancelled an invitation",
+        "declined": "{{actor}} declined an invitation"
+      },
+      "task": {
+        "created": "{{actor}} added a task",
+        "updated": "{{actor}} updated a task",
+        "deleted": "{{actor}} deleted a task"
+      },
+      "label": {
+        "created": "{{actor}} created a label",
+        "updated": "{{actor}} changed a label",
+        "deleted": "{{actor}} deleted a label"
+      },
+      "media": {
+        "deleted": "{{actor}} deleted a file from the library"
+      },
+      "workspace": {
+        "created": "{{actor}} created the workspace",
+        "updated": "{{actor}} changed the workspace’s settings",
+        "ownership_transferred": "{{actor}} handed over ownership of the workspace"
+      },
+      "admin": {
+        "target_cancelled": "{{actor}} cancelled a post’s delivery",
+        "target_retried": "{{actor}} retried a post’s delivery"
+      }
+    }
   }
 }

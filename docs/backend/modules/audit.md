@@ -13,7 +13,7 @@ An append-only record of sensitive actions: who did what, to what, and when. Use
 ## API
 | Method | Path | Permission | Description |
 | --- | --- | --- | --- |
-| GET | `/api/v1/workspaces/:wid/audit` | `workspace:update` | Workspace activity log, newest first, paged (filter: `actorId`, `action`, `from`/`to`). Built in P4-F8 for Home's recent activity; P5-F3's settings view reads it too |
+| GET | `/api/v1/workspaces/:wid/audit` | `workspace:update` | Workspace activity log, newest first, paged (filter: `actorId`, `action`, `from`/`to`). Built in P4-F8 for Home's recent activity; the settings activity log (P5-F3) reads it too |
 | GET | `/api/admin/audit` | platform admin | Platform-wide log |
 
 ## Services
