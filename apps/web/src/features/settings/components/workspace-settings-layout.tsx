@@ -5,7 +5,10 @@ import { useCan } from '../../../lib/permissions';
 import { useWorkspace } from '../../../lib/workspace';
 import { SettingsPage } from './settings-page';
 
-/** `/w/:slug/settings/*`: the header and tabs; General only for those who can change it. */
+/**
+ * `/w/:slug/settings/*`: the header and tabs; General and the activity log only for those who can
+ * change the workspace.
+ */
 export function WorkspaceSettingsLayout() {
   const { t } = useTranslation('settings');
   const { workspace } = useWorkspace();
@@ -24,6 +27,11 @@ export function WorkspaceSettingsLayout() {
           <Link to="/w/$slug/settings/members" params={params}>
             {t('tabs.members')}
           </Link>
+          {can('workspace:update') && (
+            <Link to="/w/$slug/settings/audit" params={params}>
+              {t('tabs.audit')}
+            </Link>
+          )}
         </>
       }
     >

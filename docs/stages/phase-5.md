@@ -23,7 +23,7 @@
 ## Frontend
 - [ ] P5-F1 Billing settings, plan comparison, upgrade dialog on limit errors, payment-failed banner
 - [ ] P5-F2 Admin console v2 screens
-- [ ] P5-F3 Audit log view in workspace settings
+- [x] P5-F3 Audit log view in workspace settings — done 2026-12-31 (`apps/web/src/features/settings/components/audit-log.tsx`, route `/w/:slug/settings/audit`, [workspace-settings](../frontend/areas/workspace-settings.md)): owners and admins, the log in words by the workspace's day, filters by person, kind of activity and dates (in the URL), more loading on scroll, entries opening their post or task; reads the endpoint built in P4-F8. QA SET-50–56
 - [ ] P5-F4 Me → export data, delete account (`/me/data`)
 - [ ] P5-F5 Public pages: `/pricing`, `/data-deletion-status/:code`
 - [ ] P5-F6 Design system additions: UsageMeter, PlanCard, KpiTile
